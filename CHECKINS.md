@@ -274,4 +274,4 @@ Tthe team will focus on problem-solving and support. We will encourage open comm
 
 
 ### **Progress So Far:**
-ideation, Grammars and basic planning is completed, implementation is beginning.
+Ideation, Grammars and basic planning is completed, implementation is beginning.
