@@ -2,7 +2,6 @@ Use this file to commit information clearly documenting your check-ins' content.
 
 # **CHECK-IN #1**
 CPSC 410 - Advance Software Engineering
-
 Members: Hansel Poe - Yujie Chen - Jason Zhao - Leo Shang - Rigo Santoso
 
 ## **DSL: PyDepend**
@@ -124,7 +123,6 @@ We need to be careful with the graph structure of python dependencies in case it
 --------------------------------------------------
 # **CHECK-IN #2**
 CPSC 410 - Advance Software Engineering
-
 Members: Hansel Poe - Yujie Chen - Jason Zhao - Leo Shang - Rigo Santoso
 
 ## **DSL: PyDepend**
@@ -275,3 +273,250 @@ Tthe team will focus on problem-solving and support. We will encourage open comm
 
 ### **Progress So Far:**
 Ideation, Grammars and basic planning is completed, implementation is beginning.
+
+------------------------------------------
+
+# **Check-In 3**
+CPSC 410 - Advance Software Engineering
+Members: Hansel Poe - Yujie Chen - Jason Zhao - Leo Shang - Rigo Santoso
+
+## **DSL: PyDepend**
+
+**Explain a mockup of your concrete language design (as used for your first user study), including descriptions of both the syntax and what is meant to happen.
+Include the example snippets you used in your user study, and their outputs.**
+
+#### **In English | Variables and Assignment**
+
+**set**
+```
+set ctx = env(python="3.11")
+set r = analyze(ctx)
+set versions = ["3.9", "3.10", "3.11", "3.12"]
+```
+
+**Set can be used in three ways**
+- To set a variable to an environment
+- To set a variable to the output of analyze
+- To set a variable to an array of string (versions)
+
+#### **Environment Mutation**
+
+**+=**
+
+To add to
+
+**ctx += require("numpy", ">=1.26,<2.0")**
+
+Packages are assigned priority based on the order in which they are added. Packages added earlier have higher priority and are less likely to be altered when resolve or delete is run to fix conflicts.
+
+**resolve(env, conflicts, strat)**
+
+Resolve an array of packages that have conflicts (conflicts) from an environment (env) according to strat. It should accept r.conflicts where r = analyze(env). 
+strat:
+- ‘soft’: resolve will not delete any package, only relax package versions
+- ‘hard’ (default): resolve will first try to  relax packages, but will delete packages if necessary
+
+It will modify packages from lowest priority to highest until all conflicts are resolved. 
+Note that after calling resolve, there may still be conflicts . The user should call solve again to check for new conflicts.
+- Will mutate env
+
+**delete(env, list)**
+Removes an array of packages (list)  from an environment (env).
+- Will mutate env
+  
+#### *Environment States*
+```
+version(ctx, “numpy”) = “>3.17
+has(ctx, “numpy)
+Domain-Specific Actions
+require(pkg, version)
+Adds package version constraint. 
+```
+
+
+#### **Solving Dependencies**
+
+**r.ok**
+
+whether the analyze succeeded
+
+**r.conflicts**
+
+An array of conflicting packages that need to be resolved or deleted. Each package will have a priority
+Ordered by priority (a field in the package). Priority will be determined by order the package was added
+If there are no conflicts then it will be an empty array
+
+#### **Conditionals**
+```
+if condition { ... }
+if condition { ... } else { ... }
+If (A AND B) { … } else { . . .}
+if (version(ctx, “numpy”) = “>3.17) {...} else {...}
+if (has(ctx, “numpy)) {...} else {...}
+```
+
+Conditions are expressions that evaluate to true or false, commonly:
+- **r.ok**
+- **not r.ok**
+
+**Negation**
+```
+not <value>
+```
+Will mostly be used to negate r.ok in order to find if there's a conflict 
+
+**Loops**
+```
+for v in versions { ... }
+```
+
+**Where versions has been defined before with**
+```
+set versions = [“3.9”, “4.0”]
+```
+
+**Outputs**
+
+PyDepend provides built-in inspection and export commands:
+
+**show expr**
+
+Prints a value to the console (used for logging or debugging).
+
+**output(env)**
+
+Exports the environment as a configuration file (e.g., a TOML file).
+
+**outputTree(env)**
+Displays the dependency tree for the environment.
+
+#### **String addition**
+
+"Done!" + " it" + " yay"
+Will result in “Done! it yay”
+
+**Example**
+#### Create an environment with Python 3.11
+```
+set ctx = env(python="3.11")\
+```
+#### Add some package requirements
+```
+ctx += require("numpy", ">=1.26,<2.0")
+ctx += require("pandas", ">=2.0")
+```
+#### Solve and check result
+```
+set r = analyze(ctx)
+if r.ok {
+    show "initial analyze: ok"
+    show r.conflicts #[]
+    output(ctx)
+    outputTree(ctx)
+} else {
+    show "initial analyze: conflict"
+}
+```
+
+#### Add a conflicting requirement (toy solver detects "CONFLICT" substring)
+```
+ctx += require("torch", "2.5") #creates a conflict from sub dependencies of numpy
+set r = analyze(ctx)
+
+if not r.ok {
+    resolve(ctx, r.conflicts) #r.conflicts is an array of conflicts ordered by priority
+    set r = analyze(ctx)
+
+    if (version(ctx, “numpy”) = “>3.17) {...} else {...}
+    if (has(ctx, “numpy)) {...} else {...}
+    show "after resolve:"
+    show r.ok # true (sometimes)
+}
+```
+#### Iterate over Python versions
+```
+show "Testing across Python versions:"
+set versions = ["3.9", "3.10", "3.11", "3.12"]
+for v in versions {
+    set e = env(python=v)
+    e += require("numpy", ">=1.26,<2.0")
+    set r2 = analyze(e)
+    show v + " " + r2.ok
+    if not r2.ok {
+	delete(e, r2.conflicts)
+    } else {
+      output(e)
+      outputTree(e)
+    }
+}
+
+show "Done!" + "it" + "yay"
+```
+
+### Notes about your first user study.
+
+**What did they find easy/difficult? and What did you learn from your user(s)?**
+
+The first user we interviewed had programming experience in python which aligned with our intended target audience. The participant was asked to read and work through example snippets written in the language and explain what they believed each part of the program was doing.
+The user found it pretty easy to understand the DSL grammar and functionality of the program. His previous experience with python helped with this because some ideas like loops, conditionals carry over. This reinforced our assumption that targeting users with existing coding experience makes the DSL more approachable and reduces the learning curve.
+However, some function names were not immediately self-explanatory. In these cases, the participant required additional clarification to fully understand the intended behavior. Once examples and brief explanations were provided, the participant was able to reason correctly about the language and its execution.
+
+**Is there anything you would have done differently? Can this be done for your final user study?**
+
+I believe that the user study was a bit too guided. While this helped ensure the participant understood the language, it limited insight into how they would naturally approach and reason about the DSL on their own. Given more time, the participant could have explored the language independently and revealed more about their thought process, misunderstandings, and assumptions.
+One specific improvement would have been to encourage a think-aloud approach, where the participant verbalizes their reasoning while reading and using the language. This would have provided clearer insight into how function names, program flow, and outputs are interpreted without external explanation.
+These changes can be implemented for the final user study. These changes are easy to implement and will be helpful for testing the finished program.
+
+**What changes to your language design have you made so far, or are considering?**
+
+Renamed functions to be more self-explanatory. The user study showed that unclear function names created confusion even when the syntax itself felt familiar. We updated names so they better reflect the exact behavior of each operation.
+
+Simplified the overall program flow to reduce manual steps. Originally, the user had to repeatedly run the program, inspect output, modify the code, and run again to resolve conflicts. We changed the flow so the system handles most conflict resolution automatically, which improves usability and reduces required user input.
+Added more human-readable outputs for understanding dependencies. We introduced or expanded functions that summarize the environment and display dependency relationships in ways that are easier for users to interpret (rather than only showing raw solver results).
+Added TOML export so results are practically usable. Instead of the DSL being only a “conflict fixer,” it can now output a usable TOML configuration file so users can directly apply the resolved dependency set in a real project.
+
+**How does this affect the example snippets you include here?**
+
+The example we provided is the updated version. We had to change parts of the user flow, with how users will find conflicts and resolve them. We also had to change the wording and some syntax so that it better reflected their functions. We also added better outputs in the example so that users can have usable outputs at the end. 
+
+**Any changes to your project timeline/plan that you need to make?**
+
+We didn’t make any changes to the timeline because while there had to be some changes, we were still able to follow the timeline. 
+
+**Are there new tests you can write now, based on your current project status?**
+
+Yes, we can start writing tests on the language features.
+
+**How can your snippets be made into unit tests, and for which component(s)?**
+
+**Our tests can be divided into the following components:**
+
+General language features:
+```
+set
+string addition,  "Done!" + "it" + "yay"
+Lists, set versions = [“3.9”, “4.0”]
+Environment (ctx) mutation, which includes:
+env(python=version constraints) 
+require(package, version constraints)
+delete(env,list)
+Resulting object r, including:
+analyze(ctx)
+r.ok
+r.conflicts
+Conflict resolution functions:
+resolve(env, conflicts)
+Control flow logic:
+if 
+for
+Output functions:
+output(env)
+outputTree(env)
+show expr
+```
+
+**What about planned error handling in your components? Tests for these?**
+
+Our design doesn’t throw an error so far, but we may add exception handling for special cases.
+
+
