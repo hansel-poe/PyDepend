@@ -1,0 +1,129 @@
+# Create an environment with Python 3.11
+set ctx = env(python="3.11")
+
+# Add some package requirements
+ctx += require("numpy", ">=1.26,<2.0")
+ctx += require("pandas", ">=2.0")
+
+# Analyze and check result
+set r = analyze(ctx)
+
+if r.ok {
+    show "initial analyze: ok"
+    show r.conflicts
+    output(ctx)
+    outputTree(ctx)
+} else {
+    show "initial analyze: conflict"
+}
+
+# Add a conflicting requirement
+ctx += require("torch", "2.5")
+set r = analyze(ctx)
+
+if not r.ok {
+    resolve(ctx, r.conflicts)
+    set r = analyze(ctx)
+    show "after resolve:"
+    show r.ok
+
+    # After resolve, check if numpy is still present and at the right version
+    if (has(ctx, "numpy")) {
+        show "numpy still in environment"
+        if (version(ctx, "numpy") = ">=1.26,<2.0") {
+            show "numpy version unchanged"
+        } else {
+            show "numpy version was relaxed during resolve"
+        }
+    } else {
+        show "numpy was deleted during resolve"
+    }
+
+    # Check multiple conditions: resolved ok AND numpy still present
+    if (r.ok and has(ctx, "numpy")) {
+        show "resolved and numpy survived"
+        output(ctx)
+    } else {
+        show "resolve failed or numpy was removed"
+    }
+}
+
+# Iterate over Python versions
+show "Testing across Python versions:"
+set versions = ["3.9", "3.10", "3.11", "3.12"]
+
+for v in versions {
+    set e = env(python=v)
+    e += require("numpy", ">=1.26,<2.0")
+    set r2 = analyze(e)
+    show v + " " + r2.ok
+    if not r2.ok {
+        delete(e, r2.conflicts)
+    } else {
+        output(e)
+        outputTree(e)
+    }
+}
+
+# Nested loop: test numpy package versions across Python versions
+show "Testing numpy versions across Python versions:"
+set versions = ["3.9", "3.10", "3.11", "3.12"]
+set packageVersions = ["2.4", "3.5", "4.6"]
+
+for v in versions {
+    for pv in packageVersions {
+        set e = env(python=v)
+        e += require("numpy", pv)
+        e += require("pandas", ">=2.0")
+        set r3 = analyze(e)
+
+        if r3.ok {
+            show "Python " + v + " + numpy " + pv + ": ok"
+            output(e)
+        } else {
+            show "Python " + v + " + numpy " + pv + ": conflict"
+            resolve(e, r3.conflicts)
+            set r3 = analyze(e)
+
+            # Nested if: after resolve, check what happened to packages
+            if r3.ok {
+                show "  resolved successfully"
+
+                # Check if both packages survived resolve
+                if (has(e, "numpy") and has(e, "pandas")) {
+                    show "  both numpy and pandas still present"
+
+                    # Check version of numpy after resolve
+                    if (version(e, "numpy") = pv) {
+                        show "  numpy version unchanged at " + pv
+                    } else {
+                        show "  numpy version was changed from " + pv
+                    }
+                } else {
+                    # One or both packages were removed
+                    if (has(e, "numpy") and not has(e, "pandas")) {
+                        show "  pandas was removed during resolve"
+                    } else {
+                        if (not has(e, "numpy") and has(e, "pandas")) {
+                            show "  numpy was removed during resolve"
+                        } else {
+                            show "  both packages were removed"
+                        }
+                    }
+                }
+            } else {
+                show "  still conflicting after resolve"
+
+                # Three-way conditional chain: check environment state
+                if (not r3.ok and has(e, "numpy") and has(e, "pandas")) {
+                    show "  all packages present but incompatible"
+                    delete(e, r3.conflicts)
+                } else {
+                    show "  packages already removed, giving up"
+                }
+            }
+        }
+    }
+}
+
+show "Done!" + "it" + "yay"

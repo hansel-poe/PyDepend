@@ -1,0 +1,175 @@
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .program import RuntimeContext
+
+
+class Expr:
+    # base expr
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+
+@dataclass
+class StringLit(Expr):
+    # string literal: "3.11"
+    value: str
+
+    def evaluate(self, ctx: "RuntimeContext") -> str:
+        return self.value
+
+    def __repr__(self) -> str:
+        return f"StringLit({self.value!r})"
+
+
+@dataclass
+class VarRef(Expr):
+    # variable reference: ctx, r, v
+    name: str
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+    def __repr__(self) -> str:
+        return f"VarRef({self.name!r})"
+
+
+@dataclass
+class AttrRef(Expr):
+    # attribute reference: r.conflicts
+    var_name: str
+    attr_name: str
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+    def __repr__(self) -> str:
+        return f"AttrRef({self.var_name}.{self.attr_name})"
+
+
+@dataclass
+class AddExpr(Expr):
+    # String concatenation: expr + expr
+    left: Expr
+    right: Expr
+
+    def evaluate(self, ctx: "RuntimeContext") -> str:
+        return str(self.left.evaluate(ctx)) + str(self.right.evaluate(ctx))
+
+    def __repr__(self) -> str:
+        return f"AddExpr({self.left!r} + {self.right!r})"
+
+
+@dataclass
+class NotExpr(Expr):
+    # Logical NOT: not expr
+    expr: Expr
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+    def __repr__(self) -> str:
+        return f"NotExpr({self.expr!r})"
+
+
+@dataclass
+class AndExpr(Expr):
+    # Logical AND: expr and expr
+    left: Expr
+    right: Expr
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+    def __repr__(self) -> str:
+        return f"AndExpr({self.left!r} and {self.right!r})"
+
+
+@dataclass
+class CompareExpr(Expr):
+    # Equality comparison: expr = expr
+    left: Expr
+    right: Expr
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+    def __repr__(self) -> str:
+        return f"CompareExpr({self.left!r} = {self.right!r})"
+
+
+@dataclass
+class ListLit(Expr):
+    # List literal: ["3.9", "3.10", "3.11"]
+    items: list[str]
+
+    def evaluate(self, ctx: "RuntimeContext") -> list[str]:
+        return self.items
+
+    def __repr__(self) -> str:
+        return f"ListLit({self.items!r})"
+
+
+@dataclass
+class EnvCall(Expr):
+    # env function call: env(python="3.11")
+    python_version: Any  # str or VarRef
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+    def __repr__(self) -> str:
+        return f"EnvCall(python={self.python_version!r})"
+
+
+@dataclass
+class RequireCall(Expr):
+    # require("numpy", ">=1.26") or require("numpy", v)
+    package: str
+    constraint: Any  # str or VarRef
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+    def __repr__(self) -> str:
+        return f"RequireCall({self.package!r}, {self.constraint!r})"
+
+
+@dataclass
+class AnalyzeCall(Expr):
+    # analyze(ctx)
+    env_name: str
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+    def __repr__(self) -> str:
+        return f"AnalyzeCall({self.env_name!r})"
+
+
+@dataclass
+class VersionCall(Expr):
+    # version(ctx, "numpy")
+    env_name: str
+    package: str
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+    def __repr__(self) -> str:
+        return f"VersionCall({self.env_name!r}, {self.package!r})"
+
+
+@dataclass
+class HasCall(Expr):
+    # has(ctx, "numpy")
+    env_name: str
+    package: str
+
+    def evaluate(self, ctx: "RuntimeContext") -> Any:
+        raise NotImplementedError("Evaluation not implemented")
+
+    def __repr__(self) -> str:
+        return f"HasCall({self.env_name!r}, {self.package!r})"

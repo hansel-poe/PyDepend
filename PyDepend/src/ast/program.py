@@ -1,0 +1,44 @@
+from dataclasses import dataclass, field
+from typing import Any
+
+
+@dataclass
+class Env:
+    # Python environment with version and package constraints
+    name: str
+    python_version: str
+    constraints: dict[str, str] = field(default_factory=dict)
+
+    def __repr__(self) -> str:
+        return f"Env({self.name!r}, python={self.python_version!r}, constraints={self.constraints})"
+
+
+
+
+@dataclass
+class RuntimeContext:
+    # Runtime context for program evaluation.
+
+    # attributes:
+    #     envs: objct of environment name -> Env object
+    #     vars: object of varible name -> value
+    #     output: List of output lines producd by printing statements
+    envs: dict[str, Env] = field(default_factory=dict)
+    vars: dict[str, Any] = field(default_factory=dict)
+    output: list[str] = field(default_factory=list)
+
+    def add_output(self, line: str) -> None:
+        self.output.append(line)
+
+
+@dataclass
+class Program:
+    # Root AST node representing a complete PyDepend program.
+    statements: list[Any]  # List of statement nodes
+
+    def evaluate(self, ctx: RuntimeContext) -> None:
+        for stmt in self.statements:
+            stmt.evaluate(ctx)
+
+    def __repr__(self) -> str:
+        return f"Program({len(self.statements)} statements)"
