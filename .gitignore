@@ -1,0 +1,8 @@
+pydepend/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Project specific
+pydepend/out/*.txt
+pydepend/gen/*
