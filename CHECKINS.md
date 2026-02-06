@@ -520,3 +520,44 @@ show expr
 Our design doesn’t throw an error so far, but we may add exception handling for special cases.
 
 
+
+# **CHECK-IN #4**
+CPSC 410 - Advance Software Engineering
+Members: Hansel Poe - Yujie Chen - Jason Zhao - Leo Shang - Rigo Santoso
+
+## **DSL: PyDepend**
+
+**Status of implementation.**
+
+**Component-wise progress**: Parser (grammar, ast) are completed.
+
+**Which tests are passing, and which not?**: All of them
+
+**Which extra tests still need to be written/made?**: None 
+
+
+**Plans for final user study.**
+
+Are there any major differences from the previous one? If so, what are the reasons? Make sure to find suitable users (different from the first study!)
+
+Yes, there are some differences that we are doing for the studies. We are currently building the modules for our prototype that can serve as our near to final prototype, that can hopefully be used intuitively alongside some documentation on our DSL syntax and capabilities.  We have implemented the previous user studies’  concerns to our design including simplified names, streamlined overall program flow and readable outputs. So on our next user study, we will further evaluate whether the DSL is easier to use or understandable for more technical orientated people by providing them with the program with less direct guidance with the hope that our DSL is now more understandable and simplified for the user.
+
+
+**Planned timeline for the remaining days.**
+
+Plans for integration/end-to-end testing. Be sure to test for smooth error-handling (as well as expected results working). Make sure to schedule some time for bug-fixing!
+
+**Feb 6th - Feb 13th**
+
+**Goal**: Achieve minimal end-to-end prototype
+- Implement Evaluation for the AST and handle all mutable state
+- Implement the constraint solver
+- Connect all components to a final end-to-end pipeline
+
+**Feb 13th - Feb 22nd (Deadline)(Reading Week)**
+
+**Goal:** Stabilize version and prepare or final evaluation
+- Fix bugs and improve error handling
+- Add and test human readable outputs (check how useful they are)
+- Prepare a video for usage examples.
+
