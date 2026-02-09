@@ -42,3 +42,14 @@ class Program(Node):
 
     def __repr__(self) -> str:
         return f"Program({len(self.statements)} statements)"
+
+@dataclass()
+class AnalyzeObj(Node):
+    """
+    Object returned by AnalyzeCall.evaluate
+    """
+    conflicts: list[str] = field(default_factory=list)
+    ok:bool = field(default=True)
+
+    def __repr__(self) -> str:
+        return f"AnalyzeObj({self.ok, self.conflicts})"
