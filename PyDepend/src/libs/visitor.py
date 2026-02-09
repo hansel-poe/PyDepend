@@ -10,6 +10,10 @@ class Visitor(ABC):
     """
     Abstract class for node visitor
     """
+
+    """
+    Methods for handling dispatch based on Node type
+    """
     def visit(self, node, param) -> None:
         """
         Generic visit dispatcher
@@ -31,6 +35,13 @@ class Visitor(ABC):
         raise NotImplementedError(
             f"No visit_{node.__class__.__name__} method defined"
         )
+
+    """
+    Abstract methods for each Node type
+    """
+    @abstractmethod
+    def visit_Program(self, node, param) -> None:
+        pass
 
     @abstractmethod
     def visit_SetStmt(self, node, param) -> None:
