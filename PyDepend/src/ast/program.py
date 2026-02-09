@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Any
+from PyDepend.src.libs import Node
 
 
 @dataclass
@@ -32,13 +33,12 @@ class RuntimeContext:
 
 
 @dataclass
-class Program:
+class Program(Node):
     # Root AST node representing a complete PyDepend program.
     statements: list[Any]  # List of statement nodes
 
-    def evaluate(self, ctx: RuntimeContext) -> None:
-        for stmt in self.statements:
-            stmt.evaluate(ctx)
+    def accept(self, visitor, ctx: RuntimeContext) -> None:
+        visitor.visit(self, ctx)
 
     def __repr__(self) -> str:
         return f"Program({len(self.statements)} statements)"
