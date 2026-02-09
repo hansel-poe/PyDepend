@@ -47,8 +47,10 @@ class Program(Node):
 class AnalyzeObj(Node):
     """
     Object returned by AnalyzeCall.evaluate
+    i.e. r = analyze(ctx) in the DSL
     """
-    conflicts: list[str] = field(default_factory=list)
+    ctx: Env
+    conflicts: list[tuple] = field(default_factory=list) #(numpy, "2.17" etc.)
     ok:bool = field(default=True)
 
     def __repr__(self) -> str:

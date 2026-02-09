@@ -2,7 +2,7 @@ import os
 import sys
 import unittest
 
-from PyDepend.src.ast import AnalyzeCall
+from PyDepend.src.ast import AnalyzeCall, RequireCall
 from PyDepend.src.ast.statements import *
 from PyDepend.src.ast.evaluator import Evaluator
 from PyDepend.src.ast.program import RuntimeContext, Program, AnalyzeObj, Env
@@ -16,7 +16,7 @@ if PROJECT_ROOT not in sys.path:
 class TestEvaluator(unittest.TestCase):
     """
     To check method dispatching for Our Evaluator works
-    Should raise NotImplementedError(), with visit_Node where Node matches the test case
+    Should raise NotImplementedError(), with msg: visit_Node where Node matches the test case
     """
 
     def test_Program(self):
@@ -92,6 +92,9 @@ class TestEvaluator(unittest.TestCase):
         outputTreeStmt.accept(evaluator, ctx)
 
 class TestSetStmt(unittest.TestCase):
+    """
+    Tests for SetStmt
+    """
     def setUp(self):
         self.runctx = RuntimeContext()
         self.assertEqual(len(self.runctx.envs), 0)
@@ -160,6 +163,10 @@ class TestSetStmt(unittest.TestCase):
         r = self.runctx.vars["r"]
         self.assertIsInstance(r, AnalyzeObj)
 
+    def test_set_boolean(self):
+
+        pass
+
 
     def tearDown(self):
         delattr(self, 'runctx')
@@ -167,6 +174,9 @@ class TestSetStmt(unittest.TestCase):
 
 
 class testDeleteStmt(unittest.TestCase):
+    """
+    Tests for DeleteStmt
+    """
     def setUp(self):
         self.runctx = RuntimeContext()
         self.eval = Evaluator()
@@ -202,6 +212,55 @@ class testDeleteStmt(unittest.TestCase):
         delattr(self, 'runctx')
         delattr(self, 'eval')
 
+
+class TestAugAssignStmt(unittest.TestCase):
+    """
+    Tests for AugAssignStmt
+    """
+    def setUp(self):
+        self.runctx = RuntimeContext()
+        self.eval = Evaluator()
+        self.runctx.envs["ctx"] = Env("ctx", "3.11", { })
+        self.assertEqual(len(self.runctx.envs), 1)
+
+    def testAugAssignStmt(self):
+        assign = AugAssignStmt("ctx", RequireCall(["numpy", ">=1.26"]))
+        assign.accept(self.eval, self.runctx)
+
+        ctx = self.runctx.envs["ctx"]
+        constraints = ctx.constraints
+
+        self.assertEqual(len(constraints), 1)
+        self.assertTrue("numpy" in constraints)
+        self.assertEqual(constraints['numpy'], ">=1.26")
+
+
+    def testAugAssignStmt2(self):
+        assign = AugAssignStmt("ctx", RequireCall(["numpy", ">=1.26"]))
+        assign.accept(self.eval, self.runctx)
+
+        assign2 = AugAssignStmt("ctx", RequireCall(["pandas", ">=2.0"]))
+        assign2.accept(self.eval, self.runctx)
+
+        assign3 = AugAssignStmt("ctx", RequireCall(["pandas", ">=2.0"])) #Repeated statements should not be added
+        assign3.accept(self.eval, self.runctx)
+
+        assign4 = AugAssignStmt("ctx", RequireCall(["numpy", "<2.0"]))  # Repeated statements should not be added
+        assign4.accept(self.eval, self.runctx)
+
+        ctx = self.runctx.envs["ctx"]
+        constraints = ctx.constraints
+
+        self.assertEqual(len(constraints), 2)
+        self.assertTrue("numpy" in constraints)
+        self.assertTrue("pandas" in constraints)
+        self.assertEqual(constraints['pandas'], ">=2.0")
+        self.assertEqual(constraints['numpy'], ">=1.26, <2.0")
+
+
+    def tearDown(self):
+        delattr(self, 'runctx')
+        delattr(self, 'eval')
 
 if __name__ == "__main__":
     unittest.main()
