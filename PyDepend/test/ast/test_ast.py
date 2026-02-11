@@ -13,6 +13,9 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+"""
+---------------------------------- Stmt Test Cases -------------------------------------------
+"""
 
 class TestEvaluator(unittest.TestCase):
     """
@@ -225,7 +228,7 @@ class TestAugAssignStmt(unittest.TestCase):
         self.assertEqual(len(self.runctx.envs), 1)
 
     def testAugAssignStmt(self):
-        assign = AugAssignStmt("ctx", RequireCall(["numpy", ">=1.26"]))
+        assign = AugAssignStmt("ctx", RequireCall("numpy", ">=1.26"))
         assign.accept(self.eval, self.runctx)
 
         ctx = self.runctx.envs["ctx"]
@@ -237,16 +240,16 @@ class TestAugAssignStmt(unittest.TestCase):
 
 
     def testAugAssignStmt2(self):
-        assign = AugAssignStmt("ctx", RequireCall(["numpy", ">=1.26"]))
+        assign = AugAssignStmt("ctx", RequireCall("numpy", ">=1.26"))
         assign.accept(self.eval, self.runctx)
 
-        assign2 = AugAssignStmt("ctx", RequireCall(["pandas", ">=2.0"]))
+        assign2 = AugAssignStmt("ctx", RequireCall("pandas", ">=2.0"))
         assign2.accept(self.eval, self.runctx)
 
-        assign3 = AugAssignStmt("ctx", RequireCall(["pandas", ">=2.0"])) #Repeated statements should not be added
+        assign3 = AugAssignStmt("ctx", RequireCall("pandas", ">=2.0")) #Repeated statements should not be added
         assign3.accept(self.eval, self.runctx)
 
-        assign4 = AugAssignStmt("ctx", RequireCall(["numpy", "<2.0"]))  # Repeated statements should not be added
+        assign4 = AugAssignStmt("ctx", RequireCall("numpy", "<2.0"))  # Repeated statements should not be added
         assign4.accept(self.eval, self.runctx)
 
         ctx = self.runctx.envs["ctx"]
@@ -262,6 +265,53 @@ class TestAugAssignStmt(unittest.TestCase):
     def tearDown(self):
         delattr(self, 'runctx')
         delattr(self, 'eval')
+
+class testControlFlow(unittest.TestCase):
+    def setUp(self):
+        self.runctx = RuntimeContext()
+        self.eval = Evaluator()
+        self.runctx.envs["ctx"] = Env("ctx", "3.11", { })
+
+    def test_if(self):
+        then_block= AugAssignStmt("ctx", RequireCall("numpy", ">=1.26"))
+        else_block = AugAssignStmt("ctx", RequireCall("pandas", ">=2.0"))
+
+        if_stmt = IfStmt(BooleanExpr(True), [then_block], [else_block])
+
+        ctx = self.runctx.envs["ctx"]
+        constraints = ctx.constraints
+        self.assertEqual(len(constraints), 1)
+        self.assertTrue("numpy" in constraints)
+        self.assertEqual(constraints['numpy'], ">=1.26")
+
+        if_stmt2 = IfStmt(BooleanExpr(False), [then_block], [else_block])
+        self.assertEqual(len(constraints), 2)
+        self.assertTrue("numpy" in constraints)
+        self.assertEqual(constraints['numpy'], ">=1.26")
+        self.assertTrue("pandas" in constraints)
+        self.assertEqual(constraints['pandas'], ">=2.0")
+
+    def test_for(self):
+        varname = "pv"
+        iterable = ListLit(["2.4", "3.5", "4.6"])
+        block = AugAssignStmt("ctx", RequireCall("numpy", VarRef("pv")))
+
+        for_stmt = ForStmt(varname, iterable, [block])
+
+        ctx = self.runctx.envs["ctx"]
+        constraints = ctx.constraints
+        self.assertEqual(len(constraints), 1)
+        self.assertTrue("numpy" in constraints)
+        self.assertEqual(constraints['numpy'], "2.4,3.5,4.6")
+
+    def tearDown(self):
+        delattr(self, 'runctx')
+        delattr(self, 'eval')
+
+
+"""
+---------------------------------- Expr Test Cases -------------------------------------------
+"""
 
 class testLogicExpr(unittest.TestCase):
     def setUp(self):
@@ -317,7 +367,7 @@ class testLogicExpr(unittest.TestCase):
         self.assertFalse(AndExpr(true, false).evaluate(self.runctx))
         self.assertFalse(AndExpr(false, false).evaluate(self.runctx))
 
-    def test_and_exr_invalid(self):
+    def test_and_expr_invalid(self):
         envcall = EnvCall("3.11")
         true = BooleanExpr(True)
         with self.assertRaises(ValueError):
@@ -342,7 +392,7 @@ class testLogicExpr(unittest.TestCase):
         self.assertTrue(comp.evaluate(self.runctx))
         self.assertFalse(comp2.evaluate(self.runctx))
 
-    def test_compare_expr_varref(self):
+    def test_compare_expr_varRef(self):
         s1 = StringLit(">3.17")
         varref = VarRef("var1")
         varref2 = VarRef("var2")
@@ -354,8 +404,8 @@ class testLogicExpr(unittest.TestCase):
         self.assertFalse(comp2.evaluate(self.runctx))
 
     def tearDown(self):
-            delattr(self, 'runctx')
-            delattr(self, 'eval')
+        delattr(self, 'runctx')
+        delattr(self, 'eval')
 
 
 if __name__ == "__main__":
