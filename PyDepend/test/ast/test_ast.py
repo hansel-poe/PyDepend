@@ -117,9 +117,8 @@ class TestSetStmt(unittest.TestCase):
         ctx = self.runctx.envs["ctx"]
         self.assertEqual(ctx.name, "ctx")
         self.assertEqual(ctx.python_version, "3.11")
-        constraints = ctx.constraints
-        self.assertEqual(len(constraints), 1)
-        self.assertEqual(constraints['python'], "3.11")
+        user_dep = ctx.user_def_dep
+        self.assertEqual(len(user_dep), 0)
 
     def test_set_envs_2(self):
         """
@@ -135,14 +134,14 @@ class TestSetStmt(unittest.TestCase):
         ctx = self.runctx.envs["ctx"]
         self.assertEqual(ctx.name, "ctx")
         self.assertEqual(ctx.python_version, "3.11")
-        constraints = ctx.constraints
-        self.assertEqual(len(constraints), 0)
+        user_dep = ctx.user_def_dep
+        self.assertEqual(len(user_dep), 0)
 
         ctx2 = self.runctx.envs["ctx2"]
         self.assertEqual(ctx2.name, "ctx2")
         self.assertEqual(ctx2.python_version, "3.14")
-        constraints = ctx2.constraints
-        self.assertEqual(len(constraints), 0)
+        user_dep = ctx2.user_def_dep
+        self.assertEqual(len(user_dep), 0)
 
     def test_var_verlist(self):
         """
@@ -160,7 +159,7 @@ class TestSetStmt(unittest.TestCase):
     def test_set_analyze(self):
         """
         Tests that AnalyzeCall returns an AnalyzeObj,
-        actual mechanics of AnalyzeObj is not tested
+        actual mechanics of AnalyzeObj is not tested //
         """
         set = SetStmt("r", AnalyzeCall("ctx"))
         set.accept(self.eval, self.runctx)
@@ -168,7 +167,6 @@ class TestSetStmt(unittest.TestCase):
         self.assertIsInstance(r, AnalyzeObj)
 
     def test_set_boolean(self):
-
         pass
 
 
@@ -185,32 +183,31 @@ class testDeleteStmt(unittest.TestCase):
         self.runctx = RuntimeContext()
         self.eval = Evaluator()
         self.runctx.envs["ctx"] = Env("ctx", "3.11", {
-            "numpy": ">=1.26,<2.0",
-            "pandas": ">=2.0",
-            "requests": "" #no version constraints
+            "numpy": [">=1.26","<2.0"],
+            "pandas": [">=2.0"],
+            "requests": [] #no version constraints
         })
         #add one envs
-
 
     def test_delete_stmt(self):
         delete = DeleteStmt("ctx", ListLit(["numpy", "pandas"]))
         delete.accept(self.eval, self.runctx)
         ctx = self.runctx.envs["ctx"]
-        constraints = ctx.constraints
+        user_dep = ctx.user_def_dep
 
-        self.assertEquals(len(constraints), 1)
-        self.assertTrue("requests" in constraints)
+        self.assertEqual(len(user_dep), 1)
+        self.assertTrue("requests" in user_dep)
 
     def test_delete_nonexistent(self):
         delete = DeleteStmt("ctx", ListLit(["idna"]))
         delete.accept(self.eval, self.runctx)
         ctx = self.runctx.envs["ctx"]
-        constraints = ctx.constraints
+        user_dep = ctx.user_def_dep
 
-        self.assertEquals(len(constraints), 3)
-        self.assertTrue("requests" in constraints)
-        self.assertTrue("numpy" in constraints)
-        self.assertTrue("pandas" in constraints)
+        self.assertEquals(len(user_dep), 3)
+        self.assertTrue("requests" in user_dep)
+        self.assertTrue("numpy" in user_dep)
+        self.assertTrue("pandas" in user_dep)
 
     def tearDown(self):
         delattr(self, 'runctx')
@@ -232,11 +229,11 @@ class TestAugAssignStmt(unittest.TestCase):
         assign.accept(self.eval, self.runctx)
 
         ctx = self.runctx.envs["ctx"]
-        constraints = ctx.constraints
+        constraints = ctx.user_def_dep
 
         self.assertEqual(len(constraints), 1)
         self.assertTrue("numpy" in constraints)
-        self.assertEqual(constraints['numpy'], ">=1.26")
+        self.assertEqual(constraints['numpy'], [">=1.26"])
 
 
     def testAugAssignStmt2(self):
@@ -253,14 +250,13 @@ class TestAugAssignStmt(unittest.TestCase):
         assign4.accept(self.eval, self.runctx)
 
         ctx = self.runctx.envs["ctx"]
-        constraints = ctx.constraints
+        constraints = ctx.user_def_dep
 
         self.assertEqual(len(constraints), 2)
         self.assertTrue("numpy" in constraints)
         self.assertTrue("pandas" in constraints)
-        self.assertEqual(constraints['pandas'], ">=2.0")
-        self.assertEqual(constraints['numpy'], ">=1.26, <2.0")
-
+        self.assertEqual(constraints['pandas'], [">=2.0"])
+        self.assertEqual(constraints['numpy'], [">=1.26", "<2.0"])
 
     def tearDown(self):
         delattr(self, 'runctx')
@@ -279,17 +275,17 @@ class testControlFlow(unittest.TestCase):
         if_stmt = IfStmt(BooleanExpr(True), [then_block], [else_block])
 
         ctx = self.runctx.envs["ctx"]
-        constraints = ctx.constraints
+        constraints = ctx.user_def_dep
         self.assertEqual(len(constraints), 1)
         self.assertTrue("numpy" in constraints)
-        self.assertEqual(constraints['numpy'], ">=1.26")
+        self.assertEqual(constraints['numpy'], [">=1.26"])
 
         if_stmt2 = IfStmt(BooleanExpr(False), [then_block], [else_block])
         self.assertEqual(len(constraints), 2)
         self.assertTrue("numpy" in constraints)
-        self.assertEqual(constraints['numpy'], ">=1.26")
+        self.assertEqual(constraints['numpy'], [">=1.26"])
         self.assertTrue("pandas" in constraints)
-        self.assertEqual(constraints['pandas'], ">=2.0")
+        self.assertEqual(constraints['pandas'], [">=2.0"])
 
     def test_for(self):
         varname = "pv"
@@ -299,10 +295,10 @@ class testControlFlow(unittest.TestCase):
         for_stmt = ForStmt(varname, iterable, [block])
 
         ctx = self.runctx.envs["ctx"]
-        constraints = ctx.constraints
+        constraints = ctx.user_def_dep
         self.assertEqual(len(constraints), 1)
         self.assertTrue("numpy" in constraints)
-        self.assertEqual(constraints['numpy'], "2.4,3.5,4.6")
+        self.assertEqual(constraints['numpy'], ["2.4", "3.5", "4.6"])
 
     def tearDown(self):
         delattr(self, 'runctx')
@@ -318,7 +314,7 @@ class testLogicExpr(unittest.TestCase):
         self.runctx = RuntimeContext()
         self.eval = Evaluator()
         self.runctx.envs["ctx"] = Env("ctx", "3.11", {
-            "pandas": ">=2.0",
+            "pandas": [">=2.0"],
         })
         self.runctx.vars["var1"] = ">3.17"
         self.runctx.vars["var2"] = "=3.21"
@@ -383,7 +379,6 @@ class testLogicExpr(unittest.TestCase):
     def test_compare_expr_str(self):
         s1 = StringLit(">3.17")
         s2 = StringLit(">3.17")
-
         s3 = StringLit("=3.21")
 
         comp = CompareExpr(s1, s2)
@@ -406,7 +401,6 @@ class testLogicExpr(unittest.TestCase):
     def tearDown(self):
         delattr(self, 'runctx')
         delattr(self, 'eval')
-
 
 if __name__ == "__main__":
     unittest.main()
