@@ -1,12 +1,13 @@
 import os
 import sys
 import unittest
+from pdb import runctx
 
-from PyDepend.src.ast import AnalyzeCall, RequireCall
+from PyDepend.src.ast import AnalyzeCall, RequireCall, StringLit
 from PyDepend.src.ast.statements import *
 from PyDepend.src.ast.evaluator import Evaluator
 from PyDepend.src.ast.program import RuntimeContext, Program, AnalyzeObj, Env
-from PyDepend.src.ast.values import Expr, EnvCall, ListLit
+from PyDepend.src.ast.values import Expr, EnvCall, ListLit, CompareExpr, HasCall, BooleanExpr, NotExpr, AndExpr, VarRef
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if PROJECT_ROOT not in sys.path:
@@ -15,7 +16,7 @@ if PROJECT_ROOT not in sys.path:
 
 class TestEvaluator(unittest.TestCase):
     """
-    To check method dispatching for Our Evaluator works
+    To check method dispatching for our Evaluator works
     Should raise NotImplementedError(), with msg: visit_Node where Node matches the test case
     """
 
@@ -261,6 +262,101 @@ class TestAugAssignStmt(unittest.TestCase):
     def tearDown(self):
         delattr(self, 'runctx')
         delattr(self, 'eval')
+
+class testLogicExpr(unittest.TestCase):
+    def setUp(self):
+        self.runctx = RuntimeContext()
+        self.eval = Evaluator()
+        self.runctx.envs["ctx"] = Env("ctx", "3.11", {
+            "pandas": ">=2.0",
+        })
+        self.runctx.vars["var1"] = ">3.17"
+        self.runctx.vars["var2"] = "=3.21"
+
+
+    def test_not_expr(self):
+        #Test for BoolExpr
+        true = BooleanExpr(True)
+        false = BooleanExpr(False)
+        self.assertTrue(NotExpr(false).evaluate(self.runctx))
+        self.assertFalse(NotExpr(true).evaluate(self.runctx))
+
+        #Test for NotExpr
+        not1 = NotExpr(true)
+        not2 = NotExpr(not1)
+        self.assertTrue(not2.evaluate(self.runctx))
+
+        #Test for AndExpr
+        and1 = AndExpr(true, true)
+        notand = NotExpr(and1)
+        self.assertFalse(notand.evaluate(self.runctx))
+
+        #Test for CompareExpr
+        comp = CompareExpr(true, true)
+        notcomp = NotExpr(comp)
+        self.assertFalse(notcomp.evaluate(self.runctx))
+
+        #Test HasCall
+        has = HasCall("ctx", "numpy")
+        nothas = NotExpr(has)
+        self.assertTrue(nothas.evaluate(self.runctx))
+
+    def test_not_expr_invalid(self):
+        envcall = EnvCall("3.11")
+        with self.assertRaises(ValueError):
+              NotExpr(envcall)
+
+
+    def test_and_expr(self):
+        #Test for BoolExpr
+        true = BooleanExpr(True)
+        false = BooleanExpr(False)
+
+        self.assertTrue(AndExpr(true, true).evaluate(self.runctx))
+        self.assertFalse(AndExpr(false, true).evaluate(self.runctx))
+        self.assertFalse(AndExpr(true, false).evaluate(self.runctx))
+        self.assertFalse(AndExpr(false, false).evaluate(self.runctx))
+
+    def test_and_exr_invalid(self):
+        envcall = EnvCall("3.11")
+        true = BooleanExpr(True)
+        with self.assertRaises(ValueError):
+            AndExpr(envcall, true)
+
+    def test_has_expr(self):
+        has = HasCall("ctx", "pandas")
+        has2 = HasCall("ctx", "numpy")
+
+        self.assertTrue(has.evaluate(self.runctx))
+        self.assertFalse(has2.evaluate(self.runctx))
+
+    def test_compare_expr_str(self):
+        s1 = StringLit(">3.17")
+        s2 = StringLit(">3.17")
+
+        s3 = StringLit("=3.21")
+
+        comp = CompareExpr(s1, s2)
+        comp2 = CompareExpr(s1, s3)
+
+        self.assertTrue(comp.evaluate(self.runctx))
+        self.assertFalse(comp2.evaluate(self.runctx))
+
+    def test_compare_expr_varref(self):
+        s1 = StringLit(">3.17")
+        varref = VarRef("var1")
+        varref2 = VarRef("var2")
+
+        comp = CompareExpr(s1, varref)
+        comp2 = CompareExpr(s1, varref2)
+
+        self.assertTrue(comp.evaluate(self.runctx))
+        self.assertFalse(comp2.evaluate(self.runctx))
+
+    def tearDown(self):
+            delattr(self, 'runctx')
+            delattr(self, 'eval')
+
 
 if __name__ == "__main__":
     unittest.main()

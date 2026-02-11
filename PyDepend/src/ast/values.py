@@ -64,10 +64,13 @@ class AddExpr(Expr):
 
 @dataclass
 class NotExpr(Expr):
+    """
+    expr.evalute() must return bool
+    """
     # Logical NOT: not expr
     expr: Expr
 
-    def evaluate(self, ctx: "RuntimeContext") -> Any:
+    def evaluate(self, ctx: "RuntimeContext") -> bool:
         raise NotImplementedError("Evaluation not implemented")
 
     def __repr__(self) -> str:
@@ -76,11 +79,14 @@ class NotExpr(Expr):
 
 @dataclass
 class AndExpr(Expr):
+    """
+      left.evalute() and right.evaluate() must return bool
+    """
     # Logical AND: expr and expr
     left: Expr
     right: Expr
 
-    def evaluate(self, ctx: "RuntimeContext") -> Any:
+    def evaluate(self, ctx: "RuntimeContext") -> bool:
         raise NotImplementedError("Evaluation not implemented")
 
     def __repr__(self) -> str:
@@ -93,7 +99,7 @@ class CompareExpr(Expr):
     left: Expr
     right: Expr
 
-    def evaluate(self, ctx: "RuntimeContext") -> Any:
+    def evaluate(self, ctx: "RuntimeContext") -> bool:
         raise NotImplementedError("Evaluation not implemented")
 
     def __repr__(self) -> str:
@@ -168,8 +174,21 @@ class HasCall(Expr):
     env_name: str
     package: str
 
-    def evaluate(self, ctx: "RuntimeContext") -> Any:
+    def evaluate(self, ctx: "RuntimeContext") -> bool:
         raise NotImplementedError("Evaluation not implemented")
 
     def __repr__(self) -> str:
         return f"HasCall({self.env_name!r}, {self.package!r})"
+
+@dataclass
+class BooleanExpr(Expr):
+    """
+    Class representing a boolean expression, used mainly for testing
+    """
+    value: bool
+
+    def evaluate(self, ctx: "RuntimeContext") -> bool:
+        return self.value
+
+    def __repr__(self) -> str:
+        return f"Boolean Expr:({self.value!r})"
