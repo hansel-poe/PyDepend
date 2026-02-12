@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from src.ast.program import RuntimeContext
+    from PyDepend.src.ast.program import RuntimeContext
 
 
 class Node(ABC):

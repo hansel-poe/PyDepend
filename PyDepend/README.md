@@ -1,25 +1,30 @@
 ### How to Setup
 
 ```bash
-# Install ANTLR4 tool
-pip install antlr4-tools
+# From the repo root (Project1Group6/):
 
-cd pydepend
+# Create and activate a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
 
-# Generate Python parser from grammar
-antlr4 -Dlanguage=Python3 PyDepend.g4 -o gen -visitor -no-listener
+# Install the project in editable mode
+pip install -e .
+```
 
-# Run the main program
-python3 -m src.ui.main
+### Regenerate Parser (only needed if you change the grammar)
 
-# Or directly
-python3 src/ui/main.py
+```bash
+antlr4 -Dlanguage=Python3 PyDepend/PyDepend.g4 -o gen -visitor -no-listener
+```
+
+### Run the Program
+
+```bash
+python3 -m PyDepend.src.ui.main
 ```
 
 ### Run Tests
 
-```
-cd pydepend
-
+```bash
 python3 -m unittest -v
 ```

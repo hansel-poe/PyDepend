@@ -30,7 +30,7 @@ class VarRef(Expr):
     name: str
 
     def evaluate(self, ctx: "RuntimeContext") -> Any:
-        raise NotImplementedError("Evaluation not implemented")
+        return ctx.vars[self.name]
 
     def __repr__(self) -> str:
         return f"VarRef({self.name!r})"
@@ -43,7 +43,8 @@ class AttrRef(Expr):
     attr_name: str
 
     def evaluate(self, ctx: "RuntimeContext") -> Any:
-        raise NotImplementedError("Evaluation not implemented")
+        obj = ctx.vars[self.var_name]
+        return getattr(obj, self.attr_name)
 
     def __repr__(self) -> str:
         return f"AttrRef({self.var_name}.{self.attr_name})"
@@ -70,8 +71,13 @@ class NotExpr(Expr):
     # Logical NOT: not expr
     expr: Expr
 
+    def __post_init__(self):
+        _NON_BOOL_TYPES = (EnvCall, RequireCall, AnalyzeCall, VersionCall, StringLit, ListLit, AddExpr)
+        if isinstance(self.expr, _NON_BOOL_TYPES):
+            raise ValueError(f"NotExpr requires a boolean expression, got {type(self.expr).__name__}")
+
     def evaluate(self, ctx: "RuntimeContext") -> bool:
-        raise NotImplementedError("Evaluation not implemented")
+        return not self.expr.evaluate(ctx)
 
     def __repr__(self) -> str:
         return f"NotExpr({self.expr!r})"
@@ -86,8 +92,15 @@ class AndExpr(Expr):
     left: Expr
     right: Expr
 
+    def __post_init__(self):
+        _NON_BOOL_TYPES = (EnvCall, RequireCall, AnalyzeCall, VersionCall, StringLit, ListLit, AddExpr)
+        if isinstance(self.left, _NON_BOOL_TYPES):
+            raise ValueError(f"AndExpr requires boolean expressions, got {type(self.left).__name__}")
+        if isinstance(self.right, _NON_BOOL_TYPES):
+            raise ValueError(f"AndExpr requires boolean expressions, got {type(self.right).__name__}")
+
     def evaluate(self, ctx: "RuntimeContext") -> bool:
-        raise NotImplementedError("Evaluation not implemented")
+        return self.left.evaluate(ctx) and self.right.evaluate(ctx)
 
     def __repr__(self) -> str:
         return f"AndExpr({self.left!r} and {self.right!r})"
@@ -100,7 +113,7 @@ class CompareExpr(Expr):
     right: Expr
 
     def evaluate(self, ctx: "RuntimeContext") -> bool:
-        raise NotImplementedError("Evaluation not implemented")
+        return self.left.evaluate(ctx) == self.right.evaluate(ctx)
 
     def __repr__(self) -> str:
         return f"CompareExpr({self.left!r} = {self.right!r})"
@@ -124,7 +137,9 @@ class EnvCall(Expr):
     python_version: Any  # str or VarRef
 
     def evaluate(self, ctx: "RuntimeContext") -> Any:
-        raise NotImplementedError("Evaluation not implemented")
+        if isinstance(self.python_version, Expr):
+            return self.python_version.evaluate(ctx)
+        return self.python_version
 
     def __repr__(self) -> str:
         return f"EnvCall(python={self.python_version!r})"
@@ -137,7 +152,10 @@ class RequireCall(Expr):
     constraint: Any  # str or VarRef
 
     def evaluate(self, ctx: "RuntimeContext") -> Any:
-        raise NotImplementedError("Evaluation not implemented")
+        constraint = self.constraint
+        if isinstance(constraint, Expr):
+            constraint = constraint.evaluate(ctx)
+        return (self.package, constraint)
 
     def __repr__(self) -> str:
         return f"RequireCall({self.package!r}, {self.constraint!r})"
@@ -149,7 +167,12 @@ class AnalyzeCall(Expr):
     env_name: str
 
     def evaluate(self, ctx: "RuntimeContext") -> Any:
-        raise NotImplementedError("Evaluation not implemented")
+        from .program import AnalyzeObj
+        env = ctx.envs.get(self.env_name)
+        if env is not None:
+            fetcher = ctx.get_fetcher()
+            fetcher.fetch_for_env(env)
+        return AnalyzeObj(ctx=env)
 
     def __repr__(self) -> str:
         return f"AnalyzeCall({self.env_name!r})"
@@ -162,7 +185,8 @@ class VersionCall(Expr):
     package: str
 
     def evaluate(self, ctx: "RuntimeContext") -> Any:
-        raise NotImplementedError("Evaluation not implemented")
+        env = ctx.envs[self.env_name]
+        return env.user_def_dep.get(self.package, [])
 
     def __repr__(self) -> str:
         return f"VersionCall({self.env_name!r}, {self.package!r})"
@@ -175,7 +199,8 @@ class HasCall(Expr):
     package: str
 
     def evaluate(self, ctx: "RuntimeContext") -> bool:
-        raise NotImplementedError("Evaluation not implemented")
+        env = ctx.envs[self.env_name]
+        return self.package in env.user_def_dep
 
     def __repr__(self) -> str:
         return f"HasCall({self.env_name!r}, {self.package!r})"

@@ -55,6 +55,13 @@ class RuntimeContext:
     envs: dict[str, Env] = field(default_factory=dict)
     vars: dict[str, Any] = field(default_factory=dict)
     output: list[str] = field(default_factory=list)
+    _fetcher: Any = field(default=None, repr=False)
+
+    def get_fetcher(self):
+        if self._fetcher is None:
+            from PyDepend.src.libs.pypi_fetcher import PyPIFetcher
+            self._fetcher = PyPIFetcher()
+        return self._fetcher
 
     def add_output(self, line: str) -> None:
         self.output.append(line)
@@ -80,6 +87,9 @@ class AnalyzeObj(Node):
     ctx: Env
     conflicts: list[tuple] = field(default_factory=list) #(numpy, "2.17" etc.)
     ok:bool = field(default=True)
+
+    def accept(self, visitor, param) -> None:
+        visitor.visit(self, param)
 
     def __repr__(self) -> str:
         return f"AnalyzeObj({self.ok, self.conflicts})"

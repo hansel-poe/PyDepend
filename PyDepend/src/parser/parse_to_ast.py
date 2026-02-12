@@ -1,21 +1,11 @@
-import os
-import sys
-
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-GEN_DIR = os.path.join(PROJECT_ROOT, "gen")
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-if GEN_DIR not in sys.path:
-    sys.path.insert(0, GEN_DIR)
-
 from antlr4 import InputStream, CommonTokenStream
 
-from gen.PyDependLexer import PyDependLexer
-from gen.PyDependParser import PyDependParser
-from gen.PyDependVisitor import PyDependVisitor
+from PyDepend.gen.PyDependLexer import PyDependLexer
+from PyDepend.gen.PyDependParser import PyDependParser
+from PyDepend.gen.PyDependVisitor import PyDependVisitor
 
-from src.ast.program import Program
-from src.ast.statements import (
+from PyDepend.src.ast.program import Program
+from PyDepend.src.ast.statements import (
     SetStmt,
     AugAssignStmt,
     IfStmt,
@@ -26,7 +16,7 @@ from src.ast.statements import (
     OutputStmt,
     OutputTreeStmt,
 )
-from src.ast.values import (
+from PyDepend.src.ast.values import (
     AddExpr,
     NotExpr,
     AndExpr,

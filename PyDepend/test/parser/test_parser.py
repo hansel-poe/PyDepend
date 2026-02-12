@@ -1,13 +1,7 @@
-import os
-import sys
 import unittest
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from src.parser.parse_to_ast import parse
-from src.ast.statements import (
+from PyDepend.src.parser.parse_to_ast import parse
+from PyDepend.src.ast.statements import (
     SetStmt,
     AugAssignStmt,
     IfStmt,
@@ -18,7 +12,7 @@ from src.ast.statements import (
     OutputStmt,
     OutputTreeStmt,
 )
-from src.ast.values import (
+from PyDepend.src.ast.values import (
     AddExpr,
     NotExpr,
     AndExpr,
