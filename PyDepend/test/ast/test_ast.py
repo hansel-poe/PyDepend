@@ -179,6 +179,7 @@ class TestAugAssignStmt(unittest.TestCase):
     def testAugAssignStmt3(self):
         """
         This test reveals a bug in our current implementation, ">=1.26,<2.0" is parsed as one string not two
+        TODO: fix AugAssignStmt
         """
         assign = AugAssignStmt("ctx", RequireCall("numpy", ">=1.26,<2.0"))
         assign.accept(self.eval, self.runctx)
@@ -371,6 +372,20 @@ class testEnvState(unittest.TestCase):
         self.assertEqual(version_pandas.evaluate(self.runctx), [">=2.0"])
         self.assertEqual(version_requests.evaluate(self.runctx), [])
         self.assertEqual(version_pipdeptree.evaluate(self.runctx), [])
+
+    def test_compare_version_call(self):
+        """
+        This test will cause bugs, VersionCall returns a list, not a string
+        TODO: fix VersionCall
+        :return:
+        """
+        version_numpy = VersionCall("ctx", "numpy")
+        strLit = StringLit(">=1.26,<2.0")
+        compare = CompareExpr(version_numpy, strLit)
+        self.assertTrue(compare.evaluate(self.runctx))
+        self.assertEqual(strLit.evaluate(self.runctx), version_numpy.evaluate(self.runctx)) #Move this line above
+                                                                                            # to see why comparison fails
+
 
 if __name__ == "__main__":
     unittest.main()
