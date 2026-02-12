@@ -112,8 +112,19 @@ class CompareExpr(Expr):
     left: Expr
     right: Expr
 
+    @staticmethod
+    def _to_set(val):
+        """Normalize value for comparison: strings with commas become sets, lists become sets."""
+        if isinstance(val, list):
+            return set(val)
+        if isinstance(val, str) and "," in val:
+            return {s.strip() for s in val.split(",")}
+        return val
+
     def evaluate(self, ctx: "RuntimeContext") -> bool:
-        return self.left.evaluate(ctx) == self.right.evaluate(ctx)
+        left = self._to_set(self.left.evaluate(ctx))
+        right = self._to_set(self.right.evaluate(ctx))
+        return left == right
 
     def __repr__(self) -> str:
         return f"CompareExpr({self.left!r} = {self.right!r})"

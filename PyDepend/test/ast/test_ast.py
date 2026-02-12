@@ -375,16 +375,35 @@ class testEnvState(unittest.TestCase):
 
     def test_compare_version_call(self):
         """
-        This test will cause bugs, VersionCall returns a list, not a string
-        TODO: fix VersionCall
-        :return:
+        CompareExpr normalizes both sides to sets:
+        VersionCall returns a list, StringLit with commas is split into a set.
         """
         version_numpy = VersionCall("ctx", "numpy")
         strLit = StringLit(">=1.26,<2.0")
         compare = CompareExpr(version_numpy, strLit)
         self.assertTrue(compare.evaluate(self.runctx))
-        self.assertEqual(strLit.evaluate(self.runctx), version_numpy.evaluate(self.runctx)) #Move this line above
-                                                                                            # to see why comparison fails
+        # Raw types differ: VersionCall returns list, StringLit returns str
+        self.assertIsInstance(version_numpy.evaluate(self.runctx), list)
+        self.assertIsInstance(strLit.evaluate(self.runctx), str)
+
+    def test_compare_version_call_order_independent(self):
+        """
+        Order does not matter: "<2.0,>=1.26" should equal [">=1.26", "<2.0"]
+        """
+        version_numpy = VersionCall("ctx", "numpy")
+        # Reversed order from how they were added
+        reversed_str = StringLit("<2.0,>=1.26")
+        compare = CompareExpr(version_numpy, reversed_str)
+        self.assertTrue(compare.evaluate(self.runctx))
+
+    def test_compare_version_call_mismatch(self):
+        """
+        Different constraints should not be equal
+        """
+        version_numpy = VersionCall("ctx", "numpy")
+        wrong = StringLit(">=1.26,<3.0")
+        compare = CompareExpr(version_numpy, wrong)
+        self.assertFalse(compare.evaluate(self.runctx))
 
 
 if __name__ == "__main__":
