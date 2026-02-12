@@ -6,8 +6,8 @@ from PyDepend.src.ast import AnalyzeCall, RequireCall, StringLit
 from PyDepend.src.ast.statements import *
 from PyDepend.src.ast.evaluator import Evaluator
 from PyDepend.src.ast.program import RuntimeContext, Program, AnalyzeObj, Env
-from PyDepend.src.ast.values import Expr, EnvCall, ListLit, CompareExpr, HasCall, BooleanExpr, NotExpr, AndExpr, VarRef
-
+from PyDepend.src.ast.values import Expr, EnvCall, ListLit, CompareExpr, HasCall, BooleanExpr, NotExpr, AndExpr, VarRef, \
+    VersionCall
 
 """
 ---------------------------------- Stmt Test Cases -------------------------------------------
@@ -176,6 +176,21 @@ class TestAugAssignStmt(unittest.TestCase):
         self.assertEqual(constraints['pandas'], [">=2.0"])
         self.assertEqual(constraints['numpy'], [">=1.26", "<2.0"])
 
+    def testAugAssignStmt3(self):
+        """
+        This test reveals a bug in our current implementation, ">=1.26,<2.0" is parsed as one string not two
+        """
+        assign = AugAssignStmt("ctx", RequireCall("numpy", ">=1.26,<2.0"))
+        assign.accept(self.eval, self.runctx)
+
+        ctx = self.runctx.envs["ctx"]
+        constraints = ctx.user_def_dep
+
+        self.assertEqual(len(constraints), 1)
+        self.assertTrue("numpy" in constraints)
+
+        self.assertEqual([">=1.26", "<2.0"],constraints['numpy'])
+
     def tearDown(self):
         delattr(self, 'runctx')
         delattr(self, 'eval')
@@ -323,6 +338,39 @@ class testLogicExpr(unittest.TestCase):
     def tearDown(self):
         delattr(self, 'runctx')
         delattr(self, 'eval')
+
+
+class testEnvState(unittest.TestCase):
+    def setUp(self):
+        self.runctx = RuntimeContext()
+        self.eval = Evaluator()
+        self.runctx.envs["ctx"] = Env("ctx", "3.11", {
+            "numpy": [">=1.26", "<2.0"],
+            "pandas": [">=2.0"],
+            "requests": []  # no version constraints
+        })
+
+    def test_has_call(self):
+        has = HasCall("ctx", "pandas")
+        has2 =HasCall("ctx", "numpy")
+        has3 = HasCall("ctx", "requests")
+        has4 = HasCall("ctx", "pipdeptree")
+
+        self.assertTrue(has.evaluate(self.runctx))
+        self.assertTrue(has2.evaluate(self.runctx))
+        self.assertTrue(has3.evaluate(self.runctx))
+        self.assertFalse(has4.evaluate(self.runctx))
+
+    def test_version_call(self):
+        version_numpy = VersionCall("ctx", "numpy")
+        version_pandas = VersionCall("ctx", "pandas")
+        version_requests = VersionCall("ctx", "requests")
+        version_pipdeptree = VersionCall("ctx", "pipdeptree") # Not in our env, should return an empty list
+
+        self.assertEqual(version_numpy.evaluate(self.runctx), [">=1.26", "<2.0"])
+        self.assertEqual(version_pandas.evaluate(self.runctx), [">=2.0"])
+        self.assertEqual(version_requests.evaluate(self.runctx), [])
+        self.assertEqual(version_pipdeptree.evaluate(self.runctx), [])
 
 if __name__ == "__main__":
     unittest.main()
