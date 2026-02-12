@@ -179,6 +179,7 @@ class TestAugAssignStmt(unittest.TestCase):
     def testAugAssignStmt3(self):
         """
         This test reveals a bug in our current implementation, ">=1.26,<2.0" is parsed as one string not two
+        TODO: fix AugAssignStmt
         """
         assign = AugAssignStmt("ctx", RequireCall("numpy", ">=1.26,<2.0"))
         assign.accept(self.eval, self.runctx)
@@ -371,6 +372,39 @@ class testEnvState(unittest.TestCase):
         self.assertEqual(version_pandas.evaluate(self.runctx), [">=2.0"])
         self.assertEqual(version_requests.evaluate(self.runctx), [])
         self.assertEqual(version_pipdeptree.evaluate(self.runctx), [])
+
+    def test_compare_version_call(self):
+        """
+        CompareExpr normalizes both sides to sets:
+        VersionCall returns a list, StringLit with commas is split into a set.
+        """
+        version_numpy = VersionCall("ctx", "numpy")
+        strLit = StringLit(">=1.26,<2.0")
+        compare = CompareExpr(version_numpy, strLit)
+        self.assertTrue(compare.evaluate(self.runctx))
+        # Raw types differ: VersionCall returns list, StringLit returns str
+        self.assertIsInstance(version_numpy.evaluate(self.runctx), list)
+        self.assertIsInstance(strLit.evaluate(self.runctx), str)
+
+    def test_compare_version_call_order_independent(self):
+        """
+        Order does not matter: "<2.0,>=1.26" should equal [">=1.26", "<2.0"]
+        """
+        version_numpy = VersionCall("ctx", "numpy")
+        # Reversed order from how they were added
+        reversed_str = StringLit("<2.0,>=1.26")
+        compare = CompareExpr(version_numpy, reversed_str)
+        self.assertTrue(compare.evaluate(self.runctx))
+
+    def test_compare_version_call_mismatch(self):
+        """
+        Different constraints should not be equal
+        """
+        version_numpy = VersionCall("ctx", "numpy")
+        wrong = StringLit(">=1.26,<3.0")
+        compare = CompareExpr(version_numpy, wrong)
+        self.assertFalse(compare.evaluate(self.runctx))
+
 
 if __name__ == "__main__":
     unittest.main()

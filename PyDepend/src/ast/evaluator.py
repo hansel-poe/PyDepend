@@ -46,8 +46,11 @@ class Evaluator(Visitor):
         env = param.envs[node.name]
         if package not in env.user_def_dep:
             env.user_def_dep[package] = []
-        if constraint not in env.user_def_dep[package]:
-            env.user_def_dep[package].append(constraint)
+        # Split comma-separated constraints: ">=1.26,<2.0" -> [">=1.26", "<2.0"]
+        parts = [c.strip() for c in constraint.split(",")]
+        for part in parts:
+            if part and part not in env.user_def_dep[package]:
+                env.user_def_dep[package].append(part)
     def visit_IfStmt(self, node, param) -> None:
         """
         visit for IfStmt
