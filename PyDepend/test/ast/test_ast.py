@@ -191,6 +191,7 @@ class testControlFlow(unittest.TestCase):
         else_block = AugAssignStmt("ctx", RequireCall("pandas", ">=2.0"))
 
         if_stmt = IfStmt(BooleanExpr(True), [then_block], [else_block])
+        if_stmt.accept(self.eval, self.runctx)
 
         ctx = self.runctx.envs["ctx"]
         constraints = ctx.user_def_dep
@@ -199,6 +200,8 @@ class testControlFlow(unittest.TestCase):
         self.assertEqual(constraints['numpy'], [">=1.26"])
 
         if_stmt2 = IfStmt(BooleanExpr(False), [then_block], [else_block])
+        if_stmt2.accept(self.eval, self.runctx)
+
         self.assertEqual(len(constraints), 2)
         self.assertTrue("numpy" in constraints)
         self.assertEqual(constraints['numpy'], [">=1.26"])
@@ -211,6 +214,7 @@ class testControlFlow(unittest.TestCase):
         block = AugAssignStmt("ctx", RequireCall("numpy", VarRef("pv")))
 
         for_stmt = ForStmt(varname, iterable, [block])
+        for_stmt.accept(self.eval, self.runctx)
 
         ctx = self.runctx.envs["ctx"]
         constraints = ctx.user_def_dep
