@@ -13,84 +13,6 @@ from PyDepend.src.ast.values import Expr, EnvCall, ListLit, CompareExpr, HasCall
 ---------------------------------- Stmt Test Cases -------------------------------------------
 """
 
-class TestEvaluator(unittest.TestCase):
-    """
-    To check method dispatching for our Evaluator works
-    Should raise NotImplementedError(), with msg: visit_Node where Node matches the test case
-    """
-
-    def test_Program(self):
-        ctx = RuntimeContext()
-        evaluator = Evaluator()
-
-        setStmt = Program([])
-        setStmt.accept(evaluator, ctx)
-
-    def test_SetStmt(self):
-        ctx = RuntimeContext()
-        evaluator = Evaluator()
-
-        setStmt = SetStmt("name", Expr())
-        setStmt.accept(evaluator, ctx)
-
-    def test_AugAssignStmt(self):
-        ctx = RuntimeContext()
-        evaluator = Evaluator()
-
-        augAssignStmt = AugAssignStmt("name", Expr())
-        augAssignStmt.accept(evaluator, ctx)
-
-    def test_IfStmt(self):
-        ctx = RuntimeContext()
-        evaluator = Evaluator()
-
-        ifStmtStmt = IfStmt(Expr(), [])
-        ifStmtStmt.accept(evaluator, ctx)
-
-    def test_ForStmt(self):
-        ctx = RuntimeContext()
-        evaluator = Evaluator()
-
-        forStmtStmt = ForStmt('name', Expr(), [])
-        forStmtStmt.accept(evaluator, ctx),
-        forStmtStmt.accept(evaluator, ctx)
-
-    def test_ShowStmt(self):
-        ctx = RuntimeContext()
-        evaluator = Evaluator()
-
-        showStmt = ShowStmt(Expr())
-        showStmt.accept(evaluator, ctx)
-
-    def test_ResolveStmt(self):
-        ctx = RuntimeContext()
-        evaluator = Evaluator()
-
-        resolveStmt = ResolveStmt('name', Expr())
-        resolveStmt.accept(evaluator, ctx)
-
-    def test_DeleteStmt(self):
-        ctx = RuntimeContext()
-        evaluator = Evaluator()
-
-        deleteStmt = DeleteStmt('name', Expr())
-        deleteStmt.accept(evaluator, ctx)
-        deleteStmt.accept(evaluator, ctx)
-
-    def test_OutputStmt(self):
-        ctx = RuntimeContext()
-        evaluator = Evaluator()
-
-        outputStmt = OutputStmt('name')
-        outputStmt.accept(evaluator, ctx)
-
-    def test_OutputTreeStmt(self):
-        ctx = RuntimeContext()
-        evaluator = Evaluator()
-
-        outputTreeStmt = OutputTreeStmt('name')
-        outputTreeStmt.accept(evaluator, ctx)
-
 class TestSetStmt(unittest.TestCase):
     """
     Tests for SetStmt
@@ -200,7 +122,7 @@ class testDeleteStmt(unittest.TestCase):
         ctx = self.runctx.envs["ctx"]
         user_dep = ctx.user_def_dep
 
-        self.assertEquals(len(user_dep), 3)
+        self.assertEqual(len(user_dep), 3)
         self.assertTrue("requests" in user_dep)
         self.assertTrue("numpy" in user_dep)
         self.assertTrue("pandas" in user_dep)

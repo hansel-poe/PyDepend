@@ -28,7 +28,6 @@ class Visitor(ABC):
     def generic_visit(self, node):
         """
         Fallback for when Node is of unrecognized type
-    `   Generic
         :param node:
         :return: None
         """
