@@ -6,3 +6,6 @@ pydepend/__pycache__/
 # Project specific
 pydepend/out/*.txt
 pydepend/gen/*
+
+/pydepend.egg-info
+/gen

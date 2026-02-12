@@ -1,5 +1,4 @@
-import os
-import sys
+
 import unittest
 from pdb import runctx
 
@@ -9,9 +8,6 @@ from PyDepend.src.ast.evaluator import Evaluator
 from PyDepend.src.ast.program import RuntimeContext, Program, AnalyzeObj, Env
 from PyDepend.src.ast.values import Expr, EnvCall, ListLit, CompareExpr, HasCall, BooleanExpr, NotExpr, AndExpr, VarRef
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
 
 """
 ---------------------------------- Stmt Test Cases -------------------------------------------

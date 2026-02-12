@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "PyDepend"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "antlr4-python3-runtime",
+    "antlr4-tools",
+    "packaging>=23.0",
+]
+
+[tool.setuptools]
+packages = [
+    "PyDepend",
+    "PyDepend.src",
+    "PyDepend.src.ast",
+    "PyDepend.src.libs",
+    "PyDepend.src.parser",
+    "PyDepend.src.ui",
+    "PyDepend.gen",
+    "PyDepend.test",
+    "PyDepend.test.ast",
+    "PyDepend.test.parser",
+    "src",
+    "src.ast",
+    "src.libs",
+    "src.parser",
+    "src.ui",
+]
+
+[tool.setuptools.package-dir]
+"src" = "PyDepend/src"
+"src.ast" = "PyDepend/src/ast"
+"src.libs" = "PyDepend/src/libs"
+"src.parser" = "PyDepend/src/parser"
+"src.ui" = "PyDepend/src/ui"

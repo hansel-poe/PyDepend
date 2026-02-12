@@ -1,12 +1,10 @@
 import os
-import sys
 
-# Add project root to path for imports
+from PyDepend.src.parser.parse_to_ast import parse
+from PyDepend.src.ast.program import RuntimeContext
+from PyDepend.src.ast.evaluator import Evaluator
+
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-from src.parser.parse_to_ast import parse
 
 
 def main() -> None:
@@ -50,6 +48,34 @@ def main() -> None:
 
     print("Done parsing.")
     print("-" * 50)
+
+    # Evaluate
+    print("Evaluating...")
+    runtime = RuntimeContext()
+    evaluator = Evaluator()
+    program.accept(evaluator, runtime)
+
+    # Print fetched dependencies
+    print("-" * 50)
+    print("Fetched dependencies from PyPI:")
+    for env_name, env in runtime.envs.items():
+        print(f"\nEnvironment: {env_name} (python={env.python_version})")
+        print(f"  User packages: {list(env.user_def_dep.keys())}")
+        for pkg, deps in env.fetched_dep.items():
+            if deps:
+                print(f"  {pkg} subdependencies:")
+                for dep, specs in deps.items():
+                    spec_str = ",".join(specs) if specs else "(any)"
+                    print(f"    {dep} {spec_str}")
+            else:
+                print(f"  {pkg}: no subdependencies")
+    print("-" * 50)
+
+    # Print evaluator output
+    if runtime.output:
+        print("Program output:")
+        for line in runtime.output:
+            print(f"  {line}")
 
 
 if __name__ == "__main__":
