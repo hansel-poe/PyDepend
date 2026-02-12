@@ -9,9 +9,6 @@ source .venv/bin/activate
 
 # Install the project in editable mode
 pip install -e .
-
-# Install ANTLR4 tools (needed to regenerate the parser)
-pip install antlr4-tools
 ```
 
 ### Regenerate Parser (only needed if you change the grammar)
