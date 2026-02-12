@@ -1,7 +1,8 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
-from src.libs.node import Node
+from ..libs.node import Node
+from ..libs.visitor import Visitor
 
 if TYPE_CHECKING:
     from .program import RuntimeContext
@@ -19,8 +20,8 @@ class SetStmt(Node):
     name: str
     expr: "Expr"
 
-    def evaluate(self, ctx: "RuntimeContext") -> None:
-        raise NotImplementedError("Evaluation not implemented")
+    def accept(self, visitor, param) -> None:
+        visitor.visit(self, param)
 
     def __repr__(self) -> str:
         return f"SetStmt({self.name!r} = {self.expr!r})"
@@ -36,8 +37,8 @@ class AugAssignStmt(Node):
     name: str
     expr: "Expr"
 
-    def evaluate(self, ctx: "RuntimeContext") -> None:
-        raise NotImplementedError("Evaluation not implemented")
+    def accept(self, visitor, param) -> None:
+        visitor.visit(self, param)
 
     def __repr__(self) -> str:
         return f"AugAssignStmt({self.name!r} += {self.expr!r})"
@@ -50,8 +51,8 @@ class IfStmt(Node):
     then_block: list[Any]
     else_block: Optional[list[Any]] = None
 
-    def evaluate(self, ctx: "RuntimeContext") -> None:
-        raise NotImplementedError("Evaluation not implemented")
+    def accept(self, visitor, param) -> None:
+        visitor.visit(self, param)
 
     def __repr__(self) -> str:
         else_part = f", else={len(self.else_block)} stmts" if self.else_block else ""
@@ -65,8 +66,8 @@ class ForStmt(Node):
     iterable: "Expr"
     block: list[Any]
 
-    def evaluate(self, ctx: "RuntimeContext") -> None:
-        raise NotImplementedError("Evaluation not implemented")
+    def accept(self, visitor, param) -> None:
+        visitor.visit(self, param)
 
     def __repr__(self) -> str:
         return f"ForStmt({self.var_name!r} in {self.iterable!r}, {len(self.block)} stmts)"
@@ -77,8 +78,8 @@ class ShowStmt(Node):
     # Show statement: show expr
     expr: "Expr"
 
-    def evaluate(self, ctx: "RuntimeContext") -> None:
-        raise NotImplementedError("Evaluation not implemented")
+    def accept(self, visitor, param) -> None:
+        visitor.visit(self, param)
 
     def __repr__(self) -> str:
         return f"ShowStmt({self.expr!r})"
@@ -91,8 +92,8 @@ class ResolveStmt(Node):
     conflicts: "Expr"
     strat: Optional[str] = None
 
-    def evaluate(self, ctx: "RuntimeContext") -> None:
-        raise NotImplementedError("Evaluation not implemented")
+    def accept(self, visitor, param) -> None:
+        visitor.visit(self, param)
 
     def __repr__(self) -> str:
         strat_part = f", strat={self.strat!r}" if self.strat else ""
@@ -105,8 +106,8 @@ class DeleteStmt(Node):
     env_name: str
     list_expr: "Expr"
 
-    def evaluate(self, ctx: "RuntimeContext") -> None:
-        raise NotImplementedError("Evaluation not implemented")
+    def accept(self, visitor, param) -> None:
+        visitor.visit(self, param)
 
     def __repr__(self) -> str:
         return f"DeleteStmt({self.env_name!r}, {self.list_expr!r})"
@@ -117,8 +118,8 @@ class OutputStmt(Node):
     # Output statement: output(env)
     env_name: str
 
-    def evaluate(self, ctx: "RuntimeContext") -> None:
-        raise NotImplementedError("Evaluation not implemented")
+    def accept(self, visitor, param) -> None:
+        visitor.visit(self, param)
 
     def __repr__(self) -> str:
         return f"OutputStmt({self.env_name!r})"
@@ -129,8 +130,8 @@ class OutputTreeStmt(Node):
     # Output tree statement: outputTree(env)
     env_name: str
 
-    def evaluate(self, ctx: "RuntimeContext") -> None:
-        raise NotImplementedError("Evaluation not implemented")
+    def accept(self, visitor, param) -> None:
+        visitor.visit(self, param)
 
     def __repr__(self) -> str:
         return f"OutputTreeStmt({self.env_name!r})"
