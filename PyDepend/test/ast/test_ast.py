@@ -73,17 +73,6 @@ class TestSetStmt(unittest.TestCase):
         self.assertIsInstance(ver_list, list)
         self.assertEqual(ver_list, ["3.9", "3.10", "3.11"])
 
-
-    def test_set_analyze(self):
-        """
-        Tests that AnalyzeCall returns an AnalyzeObj,
-        actual mechanics of AnalyzeObj is not tested //
-        """
-        set = SetStmt("r", AnalyzeCall("ctx"))
-        set.accept(self.eval, self.runctx)
-        r = self.runctx.vars["r"]
-        self.assertIsInstance(r, AnalyzeObj)
-
     def test_set_boolean(self):
         pass
 
@@ -177,10 +166,6 @@ class TestAugAssignStmt(unittest.TestCase):
         self.assertEqual(constraints['numpy'], [">=1.26", "<2.0"])
 
     def testAugAssignStmt3(self):
-        """
-        This test reveals a bug in our current implementation, ">=1.26,<2.0" is parsed as one string not two
-        TODO: fix AugAssignStmt
-        """
         assign = AugAssignStmt("ctx", RequireCall("numpy", ">=1.26,<2.0"))
         assign.accept(self.eval, self.runctx)
 
@@ -237,6 +222,80 @@ class testControlFlow(unittest.TestCase):
         self.assertEqual(len(constraints), 1)
         self.assertTrue("numpy" in constraints)
         self.assertEqual(constraints['numpy'], ["2.4", "3.5", "4.6"])
+
+    def tearDown(self):
+        delattr(self, 'runctx')
+        delattr(self, 'eval')
+
+class testAnalyze(unittest.TestCase):
+    def setUp(self):
+        self.runctx = RuntimeContext()
+        self.eval = Evaluator()
+        self.runctx.envs["ctx"] = Env("ctx", "3.14", {
+
+        })
+
+    def test_fetch_pipdeptree(self):
+        assign = AugAssignStmt("ctx", RequireCall("pipdeptree", "")) #no version constraints
+        assign.accept(self.eval, self.runctx)
+
+        analyze = AnalyzeCall("ctx")
+        analyzeObj = analyze.evaluate(self.runctx)
+
+        env = self.runctx.envs["ctx"]
+
+        fetched_dep = env.fetched_dep
+
+        print(f"test_fetch_pipdeptree: {fetched_dep}")
+        self.assertEqual(fetched_dep, {'pipdeptree': {'packaging': ['>=25'], 'pip': ['>=25.2']}})
+
+    def test_fetch_pipdeptree2(self):
+        assign = AugAssignStmt("ctx", RequireCall("pipdeptree", "==2.30.0"))  # exact version constraints
+        assign.accept(self.eval, self.runctx)
+
+        analyze = AnalyzeCall("ctx")
+        analyzeObj = analyze.evaluate(self.runctx)
+
+        env = self.runctx.envs["ctx"]
+        fetched_dep = env.fetched_dep
+
+        print(f"test_fetch_pipdeptree2: {fetched_dep}")
+        self.assertEqual( {'pipdeptree': {'packaging': ['>=25'], 'pip': ['>=25.2']}}, fetched_dep)
+
+    def test_fetch_pipdeptree3(self):
+        """
+        Causes bugs, pypi_fetcher do not support one =
+        Suggested solution: alter our DSL to follow PyPi's standard for version constraints
+        see: https://packaging.python.org/en/latest/specifications/version-specifiers/#id5
+        """
+        assign = AugAssignStmt("ctx", RequireCall("pipdeptree", "=2.30.0"))  # just one =
+        assign.accept(self.eval, self.runctx)
+
+        analyze = AnalyzeCall("ctx")
+        analyzeObj = analyze.evaluate(self.runctx)
+
+        env = self.runctx.envs["ctx"]
+        fetched_dep = env.fetched_dep
+
+        print(f"test_fetch_pipdeptree3: {fetched_dep}")
+        self.assertEqual( {'pipdeptree': {'packaging': ['>=25'], 'pip': ['>=25.2']}}, fetched_dep)
+
+    def test_fetch_pipdeptree4(self):
+        assign = AugAssignStmt("ctx", RequireCall("pipdeptree", "<2.30.0"))  # should fetch ver 2.29.0
+        assign.accept(self.eval, self.runctx)
+
+        analyze = AnalyzeCall("ctx")
+        analyzeObj = analyze.evaluate(self.runctx)
+
+        env = self.runctx.envs["ctx"]
+        fetched_dep = env.fetched_dep
+        resolved_versions = env.resolved_versions
+
+        self.assertEqual('2.29.0', resolved_versions['pipdeptree'])
+        self.assertEqual({'pipdeptree': {'packaging': ['>=25'], 'pip': ['>=25.2']}}, fetched_dep)
+
+        print(f"Env's fetched_dep: {fetched_dep}")
+        print(f"Env's resolved_versions: {resolved_versions}")
 
     def tearDown(self):
         delattr(self, 'runctx')
@@ -405,6 +464,9 @@ class testEnvState(unittest.TestCase):
         compare = CompareExpr(version_numpy, wrong)
         self.assertFalse(compare.evaluate(self.runctx))
 
+    def tearDown(self):
+        delattr(self, 'runctx')
+        delattr(self, 'eval')
 
 if __name__ == "__main__":
     unittest.main()
