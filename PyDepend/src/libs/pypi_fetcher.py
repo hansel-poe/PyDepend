@@ -24,6 +24,9 @@ class PyPIFetcher:
             deps = self._fetch_package_deps(
                 package_name, constraints, env.python_version
             )
+            key, = [x for x in self._version_cache.keys() if x[0] == package_name]
+            fetched_version = key[1]
+            env.resolved_versions[package_name] = fetched_version
             env.fetched_dep[package_name] = deps
 
     def _fetch_package_json(self, package_name: str) -> Optional[dict]:

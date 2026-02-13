@@ -268,7 +268,7 @@ class testAnalyze(unittest.TestCase):
         Suggested solution: alter our DSL to follow PyPi's standard for version constraints
         see: https://packaging.python.org/en/latest/specifications/version-specifiers/#id5
         """
-        assign = AugAssignStmt("ctx", RequireCall("pipdeptree", "=2.30.0"))  # just one operation
+        assign = AugAssignStmt("ctx", RequireCall("pipdeptree", "=2.30.0"))  # just one =
         assign.accept(self.eval, self.runctx)
 
         analyze = AnalyzeCall("ctx")
@@ -279,6 +279,23 @@ class testAnalyze(unittest.TestCase):
 
         print(f"test_fetch_pipdeptree3: {fetched_dep}")
         self.assertEqual( {'pipdeptree': {'packaging': ['>=25'], 'pip': ['>=25.2']}}, fetched_dep)
+
+    def test_fetch_pipdeptree4(self):
+        assign = AugAssignStmt("ctx", RequireCall("pipdeptree", "<2.30.0"))  # should fetch ver 2.29.0
+        assign.accept(self.eval, self.runctx)
+
+        analyze = AnalyzeCall("ctx")
+        analyzeObj = analyze.evaluate(self.runctx)
+
+        env = self.runctx.envs["ctx"]
+        fetched_dep = env.fetched_dep
+        resolved_versions = env.resolved_versions
+
+        self.assertEqual('2.29.0', resolved_versions['pipdeptree'])
+        self.assertEqual({'pipdeptree': {'packaging': ['>=25'], 'pip': ['>=25.2']}}, fetched_dep)
+
+        print(f"Env's fetched_dep: {fetched_dep}")
+        print(f"Env's resolved_versions: {resolved_versions}")
 
     def tearDown(self):
         delattr(self, 'runctx')

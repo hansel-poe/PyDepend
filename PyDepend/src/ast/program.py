@@ -37,6 +37,7 @@ class Env:
     }
     """
     fetched_dep: dict[str, dict[str, list[str]]] = field(default_factory=dict)
+    resolved_versions: dict[str,str] = field(default_factory=dict)
 
     def __repr__(self) -> str:
         return f"Env({self.name!r}, python={self.python_version!r}, constraints={self.user_def_dep})"
