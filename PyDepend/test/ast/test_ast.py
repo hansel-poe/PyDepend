@@ -221,7 +221,7 @@ class testControlFlow(unittest.TestCase):
         constraints = ctx.user_def_dep
         self.assertEqual(len(constraints), 1)
         self.assertTrue("numpy" in constraints)
-        self.assertEqual(constraints['numpy'], ["2.4", "3.5", "4.6"])
+        self.assertEqual(constraints['numpy'], ["==2.4", "==3.5", "==4.6"])
 
     def tearDown(self):
         delattr(self, 'runctx')

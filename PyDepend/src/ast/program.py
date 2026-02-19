@@ -52,10 +52,14 @@ class RuntimeContext:
     # attributes:
     #     envs: objct of environment name -> Env object
     #     vars: object of varible name -> value
-    #     output: List of output lines producd by printing statements
+    #     show_output: lines from show statements
+    #     toml_results: (label, toml_string) from output() calls
+    #     tree_results: (label, tree_string) from outputTree() calls
     envs: dict[str, Env] = field(default_factory=dict)
     vars: dict[str, Any] = field(default_factory=dict)
-    output: list[str] = field(default_factory=list)
+    show_output: list[str] = field(default_factory=list)
+    toml_results: list[tuple[str, str]] = field(default_factory=list)
+    tree_results: list[tuple[str, str]] = field(default_factory=list)
     _fetcher: Any = field(default=None, repr=False)
 
     def get_fetcher(self):
@@ -64,8 +68,14 @@ class RuntimeContext:
             self._fetcher = PyPIFetcher()
         return self._fetcher
 
-    def add_output(self, line: str) -> None:
-        self.output.append(line)
+    def add_show(self, line: str) -> None:
+        self.show_output.append(line)
+
+    def add_toml_result(self, label: str, toml: str) -> None:
+        self.toml_results.append((label, toml))
+
+    def add_tree_result(self, label: str, tree: str) -> None:
+        self.tree_results.append((label, tree))
 
 
 @dataclass
@@ -86,7 +96,7 @@ class AnalyzeObj(Node):
     i.e. r = analyze(ctx) in the DSL
     """
     ctx: Env
-    conflicts: list[tuple] = field(default_factory=list) #(numpy, "2.17" etc.)
+    conflicts: list[str] = field(default_factory=list)
     ok:bool = field(default=True)
 
     def accept(self, visitor, param) -> None:
