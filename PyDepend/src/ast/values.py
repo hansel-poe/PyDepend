@@ -183,6 +183,8 @@ class AnalyzeCall(Expr):
         if env is not None:
             fetcher = ctx.get_fetcher()
             fetcher.fetch_for_env(env)
+            ok, conflicts = fetcher.detect_conflicts(env)
+            return AnalyzeObj(ctx=env, ok=ok, conflicts=conflicts)
         return AnalyzeObj(ctx=env)
 
     def __repr__(self) -> str:

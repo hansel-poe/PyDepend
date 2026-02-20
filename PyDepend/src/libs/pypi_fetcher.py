@@ -24,9 +24,8 @@ class PyPIFetcher:
             deps = self._fetch_package_deps(
                 package_name, constraints, env.python_version
             )
-            key, = [x for x in self._version_cache.keys() if x[0] == package_name]
-            fetched_version = key[1]
-            env.resolved_versions[package_name] = fetched_version
+            keys = [x for x in self._version_cache.keys() if x[0] == package_name.lower().replace("_", "-")]
+            env.resolved_versions[package_name] = keys[-1][1] if keys else ""
             env.fetched_dep[package_name] = deps
 
     def _fetch_package_json(self, package_name: str) -> Optional[dict]:
@@ -65,6 +64,86 @@ class PyPIFetcher:
             self._version_cache[cache_key] = None
             return None
 
+    @staticmethod
+    def _normalize_constraints(constraints: list[str]) -> list[str]:
+        """Normalize constraint strings: bare versions → '==', single '=' → '=='."""
+        normalized = []
+        for c in constraints:
+            c = c.strip()
+            if not c:
+                continue
+            if c[0].isdigit():
+                normalized.append(f"=={c}")
+            elif c.startswith("=") and not c.startswith("=="):
+                normalized.append(f"={c}")
+            else:
+                normalized.append(c)
+        return normalized
+
+    def _get_available_versions(self, package_name: str) -> list[Version]:
+        """Fetch and return stable versions for a package from PyPI."""
+        pkg_data = self._fetch_package_json(package_name)
+        if pkg_data is None:
+            return []
+        versions = []
+        for v_str in pkg_data.get("releases", {}).keys():
+            try:
+                v = Version(v_str)
+                if not v.is_prerelease and not v.is_devrelease:
+                    versions.append(v)
+            except InvalidVersion:
+                continue
+        return sorted(versions)
+
+    def detect_conflicts(self, env) -> tuple[bool, list[str]]:
+        constraints_map: dict[str, list[tuple[str, str]]] = {}
+
+        for user_pkg, user_constraints in env.user_def_dep.items():
+            norm = self._normalize_constraints(user_constraints)
+            for c in norm:
+                constraints_map.setdefault(user_pkg, []).append((c, f"user:{user_pkg}"))
+
+            subdeps = env.fetched_dep.get(user_pkg, {})
+            for subdep_name, subdep_specs in subdeps.items():
+                norm_sub = self._normalize_constraints(subdep_specs)
+                for c in norm_sub:
+                    constraints_map.setdefault(subdep_name, []).append((c, f"subdep:{user_pkg}"))
+
+        conflict_user_pkgs: list[str] = []
+
+        for dep_pkg, constraint_pairs in constraints_map.items():
+            sources = set(src for _, src in constraint_pairs)
+            if len(sources) < 2:
+                continue
+
+            all_constraints = [c for c, _ in constraint_pairs]
+            try:
+                spec = SpecifierSet(",".join(all_constraints))
+            except Exception:
+                for _, src in constraint_pairs:
+                    if src.startswith("subdep:"):
+                        parent = src.split(":", 1)[1]
+                        if parent not in conflict_user_pkgs:
+                            conflict_user_pkgs.append(parent)
+                continue
+
+            available = self._get_available_versions(dep_pkg)
+            matching = [v for v in available if v in spec]
+
+            if not matching:
+                for _, src in constraint_pairs:
+                    if src.startswith("subdep:"):
+                        parent = src.split(":", 1)[1]
+                        if parent not in conflict_user_pkgs:
+                            conflict_user_pkgs.append(parent)
+                    elif src.startswith("user:"):
+                        pkg = src.split(":", 1)[1]
+                        if pkg not in conflict_user_pkgs:
+                            conflict_user_pkgs.append(pkg)
+
+        ok = len(conflict_user_pkgs) == 0
+        return (ok, conflict_user_pkgs)
+
     def _resolve_version(
         self,
         package_name: str,
@@ -77,14 +156,7 @@ class PyPIFetcher:
         if not constraints:
             return latest_version
 
-        # Bare versions like "2.5" need an operator — treat as ==
-        normalized = []
-        for c in constraints:
-            c = c.strip()
-            if c and c[0].isdigit():
-                normalized.append(f"=={c}")
-            else:
-                normalized.append(c)
+        normalized = self._normalize_constraints(constraints)
 
         spec = SpecifierSet(",".join(normalized))
 
