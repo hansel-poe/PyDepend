@@ -610,16 +610,7 @@ Plans for integration/end-to-end testing. Be sure to test for smooth error-handl
 
 _(Should be completed this week at the latest)_
 
-- Has yet to be done — it will be completed Friday.
-- Participants will:
-  - Create environments
-  - Add requirements
-  - Run `analyze`
-  - Interpret the outputs
-- Qualitative feedback will be collected regarding:
-  - Clarity of the language design
-  - GUI usability
-  - Output readability
+The final user study was conducted with one participant, following the planned script. The participant was asked to create environments, add requirements, run the analyze command, and interpret the resulting outputs. Overall, the results were positive. Despite not having a strong Python background, the participant was able to understand and use the language effectively. The control flow constructs, including conditionals and loops, were perceived as intuitive, and the syntax felt familiar due to its similarity to Python and JavaScript. The underlying logic structure was quickly understood, enabling the participant to complete the tasks without major difficulty. Minor confusion occurred when interpreting the TOML output shown in the GUI; however, this appeared to be related to limited familiarity with Python tooling rather than issues with the language design itself. Overall, the feedback regarding language clarity, GUI usability, and output readability was largely positive.
 
 ---
 
