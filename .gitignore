@@ -9,3 +9,5 @@ pydepend/gen/*
 
 /pydepend.egg-info
 /gen
+
+.DS_Store

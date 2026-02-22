@@ -449,6 +449,7 @@ class PyDependGUI:
                     "toml": [],
                     "tree": [],
                     "show": "",
+                    "errors": [str(e)],
                 }
             self.root.after(0, lambda: self._finish_run(result))
 
@@ -484,7 +485,11 @@ class PyDependGUI:
             self._set_text(self.tree_text, "(no tree output)")
 
         self.run_btn.config(state=tk.NORMAL)
-        self.status_label.config(text="")
+        errors = result.get("errors", [])
+        if errors:
+            self.status_label.config(text=f"{len(errors)} error(s)", fg="red")
+        else:
+            self.status_label.config(text="Done", fg="green")
 
     def _on_toml_env_selected(self, event=None):
         if self._result is None:
