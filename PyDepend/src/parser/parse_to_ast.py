@@ -1,4 +1,5 @@
 from antlr4 import InputStream, CommonTokenStream
+from antlr4.error.ErrorListener import ErrorListener
 
 from PyDepend.gen.PyDependLexer import PyDependLexer
 from PyDepend.gen.PyDependParser import PyDependParser
@@ -208,17 +209,50 @@ class ASTBuildingVisitor(PyDependVisitor):
         return ctx.accept(self)
 
 
+class _CollectingErrorListener(ErrorListener):
+    # Collects ANTLR parse errors instead of printing to stderr.
+
+    def __init__(self):
+        super().__init__()
+        self.errors: list[str] = []
+
+    def syntaxError(self, recognizer, offendingSymbol, line, column, msg, e):
+        self.errors.append(f"line {line}:{column} {msg}")
+
+
+class PyDependSyntaxError(Exception):
+    """Raised when the DSL source contains syntax errors."""
+
+    def __init__(self, errors: list[str]):
+        self.errors = errors
+        summary = "; ".join(errors) if len(errors) <= 3 else "; ".join(errors[:3]) + f" (+{len(errors)-3} more)"
+        super().__init__(f"Syntax error: {summary}")
+
+
 def parse(source: str) -> Program:
     input_stream = InputStream(source)
 
     # Lexer
     lexer = PyDependLexer(input_stream)
+    lexer.removeErrorListeners()
+    lexer_errors = _CollectingErrorListener()
+    lexer.addErrorListener(lexer_errors)
+
     # Token stream
     token_stream = CommonTokenStream(lexer)
+
     # Parser
     parser = PyDependParser(token_stream)
+    parser.removeErrorListeners()
+    parser_errors = _CollectingErrorListener()
+    parser.addErrorListener(parser_errors)
+
     # Parse to get parse tree
     tree = parser.program()
+
+    all_errors = lexer_errors.errors + parser_errors.errors
+    if all_errors:
+        raise PyDependSyntaxError(all_errors)
 
     # Parse tree to AST using visitor
     visitor = ASTBuildingVisitor()

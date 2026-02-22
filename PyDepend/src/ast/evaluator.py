@@ -1,5 +1,18 @@
 from typing import Any
 from PyDepend.src.libs.visitor import Visitor
+from PyDepend.src.ast.values import PyDependRuntimeError
+
+
+def _get_env(param, env_name: str, stmt_name: str):
+    """Look up an environment or raise a clear error."""
+    if env_name not in param.envs:
+        available = list(param.envs.keys()) or ["(none)"]
+        raise PyDependRuntimeError(
+            f"{stmt_name}: environment '{env_name}' not found. "
+            f"Available environments: {available}. "
+            f"Create one with: set {env_name} = env(python=\"3.11\")"
+        )
+    return param.envs[env_name]
 
 
 class Evaluator(Visitor):
@@ -43,7 +56,7 @@ class Evaluator(Visitor):
         :return: None
         """
         package, constraint = node.expr.evaluate(param)
-        env = param.envs[node.name]
+        env = _get_env(param, node.name, f'{node.name} += require("{package}", ...)')
         if package not in env.user_def_dep:
             env.user_def_dep[package] = []
         # Split comma-separated constraints: ">=1.26,<2.0" -> [">=1.26", "<2.0"]
@@ -102,7 +115,7 @@ class Evaluator(Visitor):
         :param node: ResolveStmt node
         :return: None
         """
-        env = param.envs[node.env_name]
+        env = _get_env(param, node.env_name, "resolve()")
         conflicts = node.conflicts.evaluate(param)  # list[str] from r.conflicts
         strat = node.strat or "hard"
         priority = list(env.user_def_dep.keys())
@@ -133,7 +146,7 @@ class Evaluator(Visitor):
         :param node: DeleteStmt node
         :return: None
         """
-        env = param.envs[node.env_name]
+        env = _get_env(param, node.env_name, "delete()")
         packages = node.list_expr.evaluate(param)
         for pkg in packages:
             if pkg in env.user_def_dep:
@@ -146,7 +159,7 @@ class Evaluator(Visitor):
         :param node: OutputStmt node
         :return: None
         """
-        env = param.envs[node.env_name]
+        env = _get_env(param, node.env_name, "output()")
         lines = ["[project]",
                  f'name = "{env.name}"',
                  f'requires-python = "{env.python_version}"',
@@ -165,7 +178,7 @@ class Evaluator(Visitor):
         :param node: OutputTreeStmt node
         :return: None
         """
-        env = param.envs[node.env_name]
+        env = _get_env(param, node.env_name, "outputTree()")
         lines = [f"{env.name} (python={env.python_version})"]
         pkgs = list(env.user_def_dep.keys())
         for i, pkg in enumerate(pkgs):

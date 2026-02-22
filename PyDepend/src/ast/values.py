@@ -5,6 +5,11 @@ if TYPE_CHECKING:
     from .program import RuntimeContext
 
 
+class PyDependRuntimeError(Exception):
+    """Raised when a runtime error occurs during DSL evaluation."""
+    pass
+
+
 class Expr:
     # base expr
 
@@ -30,6 +35,11 @@ class VarRef(Expr):
     name: str
 
     def evaluate(self, ctx: "RuntimeContext") -> Any:
+        if self.name not in ctx.vars:
+            raise PyDependRuntimeError(
+                f"Undefined variable '{self.name}'. "
+                f"Did you forget a 'set {self.name} = ...' statement?"
+            )
         return ctx.vars[self.name]
 
     def __repr__(self) -> str:
@@ -43,7 +53,17 @@ class AttrRef(Expr):
     attr_name: str
 
     def evaluate(self, ctx: "RuntimeContext") -> Any:
+        if self.var_name not in ctx.vars:
+            raise PyDependRuntimeError(
+                f"Undefined variable '{self.var_name}' in '{self.var_name}.{self.attr_name}'. "
+                f"Did you forget a 'set {self.var_name} = ...' statement?"
+            )
         obj = ctx.vars[self.var_name]
+        if not hasattr(obj, self.attr_name):
+            raise PyDependRuntimeError(
+                f"'{self.var_name}' has no attribute '{self.attr_name}'. "
+                f"Available attributes: {[a for a in dir(obj) if not a.startswith('_')]}"
+            )
         return getattr(obj, self.attr_name)
 
     def __repr__(self) -> str:
@@ -180,15 +200,32 @@ class AnalyzeCall(Expr):
     def evaluate(self, ctx: "RuntimeContext") -> Any:
         from .program import AnalyzeObj
         env = ctx.envs.get(self.env_name)
-        if env is not None:
-            fetcher = ctx.get_fetcher()
-            fetcher.fetch_for_env(env)
-            ok, conflicts = fetcher.detect_conflicts(env)
-            return AnalyzeObj(ctx=env, ok=ok, conflicts=conflicts)
-        return AnalyzeObj(ctx=env)
+        if env is None:
+            available = list(ctx.envs.keys()) or ["(none)"]
+            raise PyDependRuntimeError(
+                f"analyze({self.env_name}): environment '{self.env_name}' not found. "
+                f"Available environments: {available}. "
+                f"Create one with: set {self.env_name} = env(python=\"3.11\")"
+            )
+        fetcher = ctx.get_fetcher()
+        fetcher.fetch_for_env(env)
+        ok, conflicts = fetcher.detect_conflicts(env)
+        return AnalyzeObj(ctx=env, ok=ok, conflicts=conflicts)
 
     def __repr__(self) -> str:
         return f"AnalyzeCall({self.env_name!r})"
+
+
+def _require_env(ctx, env_name: str, func_name: str):
+    """Helper: look up an environment or raise a clear error."""
+    if env_name not in ctx.envs:
+        available = list(ctx.envs.keys()) or ["(none)"]
+        raise PyDependRuntimeError(
+            f"{func_name}: environment '{env_name}' not found. "
+            f"Available environments: {available}. "
+            f"Create one with: set {env_name} = env(python=\"3.11\")"
+        )
+    return ctx.envs[env_name]
 
 
 @dataclass
@@ -198,7 +235,7 @@ class VersionCall(Expr):
     package: str
 
     def evaluate(self, ctx: "RuntimeContext") -> Any:
-        env = ctx.envs[self.env_name]
+        env = _require_env(ctx, self.env_name, f'version({self.env_name}, "{self.package}")')
         return env.user_def_dep.get(self.package, [])
 
     def __repr__(self) -> str:
@@ -212,7 +249,7 @@ class HasCall(Expr):
     package: str
 
     def evaluate(self, ctx: "RuntimeContext") -> bool:
-        env = ctx.envs[self.env_name]
+        env = _require_env(ctx, self.env_name, f'has({self.env_name}, "{self.package}")')
         return self.package in env.user_def_dep
 
     def __repr__(self) -> str:

@@ -247,7 +247,7 @@ class testAnalyze(unittest.TestCase):
         fetched_dep = env.fetched_dep
 
         print(f"test_fetch_pipdeptree: {fetched_dep}")
-        self.assertEqual(fetched_dep, {'pipdeptree': {'packaging': ['>=25'], 'pip': ['>=25.2']}})
+        self.assertEqual(fetched_dep, {'pipdeptree': {'packaging': ['>=26'], 'pip': ['>=25.2']}})
 
     def test_fetch_pipdeptree2(self):
         assign = AugAssignStmt("ctx", RequireCall("pipdeptree", "==2.30.0"))  # exact version constraints
