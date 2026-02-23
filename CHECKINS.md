@@ -693,7 +693,65 @@ What had minor difficulties
 
 ## Who Is Responsible for the Rest?
 
-- TBD
+**Jason**
+
+Implement improved conflict detection inside AnalyzeCall
+
+Define clear conflict reporting structure
+
+Improve r.conflicts data clarity
+
+Add unit tests specifically for:
+
+- Version incompatibilities
+
+- Python version mismatches
+
+**Hansel**
+
+Finalize ResolveStmt implementation
+
+Clearly separate:
+
+- Soft resolve strategy
+
+- Hard resolve strategy
+
+**Leo**
+
+Improve error handling across:
+
+- Invalid DSL syntax
+
+- Invalid Python versions
+
+Complete the video:
+
+- Script, recording, slides presentation
+
+
+**Rigo**
+
+Expand test coverage across:
+
+- Control flow
+
+- Multiple Python version iteration
+
+- Improve GUI for errors
+
+
+**Yujie**
+
+- Help with Jason with his tasks
+
+Improve error handling for:
+
+- Invalid loops
+ 
+
+Team members will also review code accordingly.
+
 
 ---
 
