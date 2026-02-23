@@ -608,9 +608,8 @@ Plans for integration/end-to-end testing. Be sure to test for smooth error-handl
 
 ## Status of User Study
 
-_(Should be completed this week at the latest)_
-
 **Participants**
+
 We conducted the second user study with one new participant, different from the first study. The participant:
 
 - Has programming experience
@@ -618,6 +617,7 @@ We conducted the second user study with one new participant, different from the 
 - Was unfamiliar with our DSL beforehand
 
 **Format**
+
 Unlike the first (guided) study, this one was task-driven and minimally guided, following a think-aloud protocol.
 
 We provided:
@@ -627,6 +627,7 @@ We provided:
 - No live clarification during execution unless completely blocked
 
 **Tasks Given**
+
 The participant was asked to:
 
 1. Create a Python 3.11 environment
