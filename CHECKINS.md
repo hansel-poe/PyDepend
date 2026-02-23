@@ -610,24 +610,63 @@ Plans for integration/end-to-end testing. Be sure to test for smooth error-handl
 
 _(Should be completed this week at the latest)_
 
-- Has yet to be done — it will be completed Friday.
-- Participants will:
-  - Create environments
-  - Add requirements
-  - Run `analyze`
-  - Interpret the outputs
-- Qualitative feedback will be collected regarding:
-  - Clarity of the language design
-  - GUI usability
-  - Output readability
+**Participants**
+We conducted the second user study with one new participant, different from the first study. The participant:
+
+- Has programming experience
+- Does not regularly manage Python dependency graphs manually
+- Was unfamiliar with our DSL beforehand
+
+**Format**
+Unlike the first (guided) study, this one was task-driven and minimally guided, following a think-aloud protocol.
+
+We provided:
+
+- A short DSL reference sheet (syntax + key constructs)
+- No explanation of internal implementation
+- No live clarification during execution unless completely blocked
+
+**Tasks Given**
+The participant was asked to:
+
+1. Create a Python 3.11 environment
+
+2. Add two package requirements
+
+3. Run analyze
+
+4. Interpret r.ok and r.conflicts
+
+5. Resolve conflicts using resolve
+
+6. Export the environment using output
+
+7. Iterate across multiple Python versions using a for loop
+
+**Observations**
+
+What went well:
+- Control flow (if, for) was immediately understood.
+
+- The priority system (order of addition) was understandable.
+
+- Human readable outputs improved clarity significantly compared to the earlier prototype.
+
+- The participant completed all tasks successfully
+
+What had minor difficulties
+
+- Interpreting TOML output required brief clarification (not a DSL issue, but tooling familiarity).
+
+- Understanding the difference between analyze and resolve required careful reading of documentation.
 
 ---
 
 ## Are There Any Last Changes to Your Design, Implementation, or Tests?
 
 - There are still portions that are not fully implemented:
-  - Final implementation of `resolve` logic
-  - Possibly improved conflict detection
+  - Final implementation of `resolve` logic as it currently uses two strategies, soft and hard resolve
+  - Possibly add some improved conflict detection
     - Can help with outputs
 
 ---
